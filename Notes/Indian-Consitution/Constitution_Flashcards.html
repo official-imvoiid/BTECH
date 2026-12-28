@@ -1,0 +1,237 @@
+<title>Constitution Flashcards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Layout: one centred study column, thumb-reach controls at the bottom, a tall flip card as the focus. */
+:root {
+  --bg: #f3f4f1;
+  --surface: #ffffff;
+  --surface-2: #e9ece6;
+  --fg: #1c2420;
+  --muted: #5d6a63;
+  --line: #d5dad2;
+  --accent: #1f6b57;
+  --accent-fg: #ffffff;
+  --answer-bg: #1f3a33;
+  --answer-fg: #eef4f0;
+  --answer-muted: #a9c2b6;
+  --review: #b4570f;
+  --review-bg: #fbe9d8;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131815; --surface: #1c2420; --surface-2: #252f2a; --fg: #e8eee9; --muted: #9aa9a0;
+    --line: #33403a; --accent: #5fc4a3; --accent-fg: #0d1a15; --answer-bg: #0c2a22; --answer-fg: #e8f3ed;
+    --answer-muted: #8fb5a5; --review: #f0a15e; --review-bg: #3a2a1a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131815; --surface: #1c2420; --surface-2: #252f2a; --fg: #e8eee9; --muted: #9aa9a0;
+  --line: #33403a; --accent: #5fc4a3; --accent-fg: #0d1a15; --answer-bg: #0c2a22; --answer-fg: #e8f3ed;
+  --answer-muted: #8fb5a5; --review: #f0a15e; --review-bg: #3a2a1a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.5;
+  padding-block: 14px 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 40px); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+.stats { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -6px; }
+.stats b { color: var(--fg); font-weight: 600; }
+
+.stage { flex: 1; display: flex; perspective: 1400px; min-height: 340px; }
+.card {
+  flex: 1; display: grid; position: relative; cursor: pointer; border-radius: 14px;
+  transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.3,.7,.2,1);
+  touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.card.flipped { transform: rotateY(180deg); }
+.face {
+  grid-area: 1 / 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 18px;
+  border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; min-width: 0;
+}
+.front { background: var(--surface); border: 1px solid var(--line); }
+.back { background: var(--answer-bg); color: var(--answer-fg); transform: rotateY(180deg); }
+.tag { display: flex; justify-content: space-between; font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.back .tag { color: var(--answer-muted); }
+.pill { background: var(--review-bg); color: var(--review); padding: 1px 8px; border-radius: 999px; letter-spacing: 0.04em; }
+.text { flex: 1; display: flex; align-items: center; font-family: var(--font-display); font-size: 1.32rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.back .text { font-size: 1.15rem; }
+.hint { font-size: 0.78rem; color: var(--muted); text-align: center; }
+.back .hint { color: var(--answer-muted); }
+
+.rate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+button {
+  font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--fg); padding: 12px 14px; min-height: 48px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.4; cursor: default; }
+.got { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.again { color: var(--review); border-color: var(--review); background: transparent; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tools button { min-height: 40px; padding: 8px 12px; font-size: 0.85rem; font-weight: 500; }
+.tools button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+.empty { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 30px 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.empty h2 { font-family: var(--font-display); color: var(--fg); margin: 0; font-size: 1.25rem; }
+@media (prefers-reduced-motion: reduce) { .card, .progress > i { transition: none; } }
+</style>
+
+<div class="app">
+  <header>
+    <h1>Indian Constitution</h1>
+    <span class="count" id="count" aria-live="polite"></span>
+  </header>
+  <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  <div class="stats"><span><b id="nKnown">0</b> known</span><span><b id="nReview">0</b> to review</span><span><b id="nLeft">0</b> unseen</span></div>
+
+  <div class="stage" id="stage">
+    <div class="card" id="card" role="button" tabindex="0" aria-label="Flashcard. Press to flip.">
+      <div class="face front">
+        <div class="tag"><span id="num"></span><span class="pill" id="pill" hidden>Review</span></div>
+        <div class="text" id="q"></div>
+        <div class="hint">Tap to see the answer · swipe for next</div>
+      </div>
+      <div class="face back">
+        <div class="tag"><span>Answer</span></div>
+        <div class="text" id="a"></div>
+        <div class="hint">Tap to flip back</div>
+      </div>
+    </div>
+  </div>
+  <div class="empty" id="empty">
+    <h2 id="emptyTitle">Nothing to review</h2>
+    <div id="emptyText">Cards you mark "Review again" will collect here.</div>
+    <button id="showAll" type="button">Back to all cards</button>
+  </div>
+
+  <div class="rate" id="rate">
+    <button class="again" id="again" type="button">Review again</button>
+    <button class="got" id="got" type="button">Got it</button>
+  </div>
+  <div class="nav" id="nav">
+    <button id="prev" type="button" aria-label="Previous card">← Prev</button>
+    <span></span>
+    <button id="next" type="button" aria-label="Next card">Next →</button>
+  </div>
+  <div class="tools">
+    <button id="shuffle" type="button">Shuffle</button>
+    <button id="onlyReview" type="button" aria-pressed="false">Only review</button>
+    <button id="reset" type="button">Reset progress</button>
+  </div>
+</div>
+
+<script>
+const CARDS = [{"q": "Which articles of the Indian Constitution deal with the concept of citizenship?", "a": "Articles 5 to 11 (contained within Part II of the Constitution)."}, {"q": "What cut-off date determines the conditions for citizenship of persons migrating from Pakistan under Article 6?", "a": "July 19, 1948. Migration before this date required ordinary residence since migration; migration after required registration after 6 months of residence."}, {"q": "Which article of the Indian Constitution regulates the citizenship rights of migrants who moved to Pakistan after March 1, 1947, but later returned under a permit for resettlement?", "a": "Article 7."}, {"q": "Under Article 9 of the Indian Constitution, what happens if an Indian citizen voluntarily acquires foreign citizenship?", "a": "They automatically lose their Indian citizenship, as India does not permit dual citizenship."}, {"q": "Which article empowers Parliament to make laws concerning the acquisition, termination, and regulation of citizenship?", "a": "Article 11."}, {"q": "What legal principle of nationality does Indian citizenship primarily follow?", "a": "Jus sanguinis (citizenship by right of blood) rather than purely jus soli (citizenship by right of birth within the territory)."}, {"q": "What are the six modes of acquiring citizenship listed under the Citizenship Act of 1955?", "a": "1. Commencement of the Constitution\n2. Birth\n3. Descent\n4. Registration\n5. Naturalization\n6. Incorporation of territory"}, {"q": "What are the three statutory ways by which Indian citizenship can be terminated under the Citizenship Act of 1955?", "a": "1. Renunciation\n2. Termination (voluntary acquisition of foreign citizenship)\n3. Deprivation (government action for fraud, disloyalty, etc.)"}, {"q": "To which category of Indian citizens does the government power of 'deprivation' of citizenship apply?", "a": "Only to citizens who acquired citizenship through registration, naturalization, or Article 5(c) (domicile plus 5 years residence)."}, {"q": "What property restriction applies specifically to Overseas Citizen of India (OCI) cardholders?", "a": "OCI cardholders cannot acquire agricultural land or plantation property in India."}, {"q": "How long did the Constituent Assembly take to complete the drafting of the Indian Constitution?", "a": "2 years, 11 months, and 18 days (from December 1946 to November 1949)."}, {"q": "Who served as the Chairman of the Drafting Committee of the Constituent Assembly?", "a": "Dr. B.R. Ambedkar."}, {"q": "How many total women members participated in the Constituent Assembly of India?", "a": "15 women members (including Hansa Mehta, Rajkumari Amrit Kaur, Sarojini Naidu, and Durgabai Deshmukh)."}, {"q": "What key contribution did Hansa Mehta make during the framing of human rights language in the Constituent Assembly?", "a": "She advocated for gender-inclusive language and ensured the explicit guarantee of 'equality of sexes'."}, {"q": "What was the name of the resolution moved by Jawaharlal Nehru on December 13, 1946, which defined the core philosophy of the Indian Constitution?", "a": "The Objective Resolution (which later formed the basis of the Preamble)."}, {"q": "On what date was the Constitution of India formally adopted by the Constituent Assembly?", "a": "November 26, 1949."}, {"q": "On what date did the Constitution of India fully come into effect?", "a": "January 26, 1950 (celebrated as Republic Day)."}, {"q": "Which constitutional amendment added the terms 'Socialist' and 'Secular' to the Preamble?", "a": "The 42nd Constitutional Amendment Act of 1976."}, {"q": "What does the term 'Sovereign' signify in the Preamble of the Indian Constitution?", "a": "Complete independence from external control, giving India absolute authority to dictate its internal policy and foreign affairs."}, {"q": "How does Indian secularism differ from the strict Western (French) model of secularism?", "a": "Indian secularism maintains 'principled distance' and gives equal respect and protection to all religions, allowing state intervention for social reform rather than strict wall-of-separation exclusion."}, {"q": "What does the term 'Republic' mean in the opening declaration of the Indian Constitution?", "a": "It signifies that the head of state (the President) is elected by the people rather than holding office by hereditary right."}, {"q": "In which landmark 1973 case did the Supreme Court establish that the Preamble forms part of the basic structure of the Constitution?", "a": "Kesavananda Bharati v. State of Kerala."}, {"q": "Which historic legislative enactment provided the primary structural framework for the 1950 Indian Constitution?", "a": "The Government of India Act of 1935."}, {"q": "Under the Government of India Act of 1935, how were legislative powers split between the Centre and Provinces?", "a": "Into three lists: Federal List (59 items), Provincial List (54 items), and Concurrent List (36 items), with residuary powers given to the Viceroy."}, {"q": "Which features of the Indian Constitution were directly derived from the British parliamentary system?", "a": "Parliamentary government, Rule of Law, single citizenship, Cabinet system, bicameralism, parliamentary privileges, and legislative procedures."}, {"q": "Which major constitutional concepts were borrowed from the United States Constitution?", "a": "Fundamental Rights, Judicial Review, independence of the judiciary, post of Vice-President, and the removal procedure for SC/HC judges."}, {"q": "Which major feature of the Indian Constitution was adopted from the Irish Constitution?", "a": "The Directive Principles of State Policy (DPSP), the presidential election procedure, and the nomination of members to the Rajya Sabha."}, {"q": "Which institutional features were borrowed from the Canadian Constitution?", "a": "A federation with a strong Centre, vesting residuary powers in the Centre, appointment of state Governors by the Centre, and advisory jurisdiction of the Supreme Court."}, {"q": "Which constitutional provisions were inspired by the Australian Constitution?", "a": "Freedom of trade and commerce (Articles 301-307), the Concurrent List, and joint sittings of both houses of Parliament."}, {"q": "Which provision was borrowed from the Weimar Constitution of Germany?", "a": "The suspension of Fundamental Rights during a National Emergency."}, {"q": "Which elements in the Preamble and Part IV were influenced by the Soviet Union (USSR) Constitution?", "a": "Fundamental Duties (Article 51A) and the ideals of social, economic, and political justice."}, {"q": "What is meant by the concept of 'Asymmetric Federalism' in the Indian Constitution?", "a": "Granting different states varied administrative and legislative arrangements based on their specific historical, social, or geographical needs (e.g., special provisions under Article 371)."}, {"q": "What is the core distinction between 'formal equality' and 'substantive equality' in constitutional law?", "a": "Formal equality enforces identical rules for everyone, whereas substantive equality recognizes historical inequities and provides proactive measures (like reservations) to ensure genuine equal opportunity."}, {"q": "Which article codifies the 'Rule of Law' by declaring equality before the law and equal protection of the laws?", "a": "Article 14."}, {"q": "What grounds of discrimination are prohibited to the State under Article 15(1)?", "a": "Religion, race, caste, sex, or place of birth."}, {"q": "Which article of the Indian Constitution abolishes untouchability and makes its practice a punishable offence?", "a": "Article 17."}, {"q": "What six sub-freedoms are guaranteed to Indian citizens under Article 19?", "a": "Freedom of:\n1. Speech and expression\n2. Peaceful assembly without arms\n3. Forming associations or unions\n4. Free movement throughout India\n5. Residing and settling in any part of India\n6. Practicing any profession, trade, or business"}, {"q": "What three constitutional protections are extended to accused individuals under Article 20?", "a": "1. Protection against ex post facto laws\n2. Protection against double jeopardy\n3. Protection against self-incrimination"}, {"q": "What guarantee is established by Article 21 of the Indian Constitution?", "a": "No person shall be deprived of his life or personal liberty except according to procedure established by law."}, {"q": "What procedural rights are guaranteed upon police arrest under Article 22?", "a": "The right to be informed of grounds of arrest, the right to consult and be defended by a legal practitioner, and the requirement to be produced before a magistrate within 24 hours."}, {"q": "Which article prohibits the employment of children below 14 years of age in factories, mines, or hazardous jobs?", "a": "Article 24."}, {"q": "Which articles guarantee the Right to Freedom of Religion in India?", "a": "Articles 25 to 28."}, {"q": "What is the primary function of the writ of Habeas Corpus?", "a": "To command an arresting authority to produce a detained person before the court and set them free if the detention is found to be illegal."}, {"q": "When is a writ of Mandamus issued by a High Court or Supreme Court?", "a": "To command a public official, lower court, or authority to perform a mandatory duty that they have refused or failed to perform."}, {"q": "What is the distinction between the writs of Prohibition and Certiorari?", "a": "Prohibition is issued to prevent a lower court from continuing an ongoing illegal proceeding, whereas Certiorari is issued to quash an order already passed by an inferior court."}, {"q": "Which writ restrains an individual from holding a public office to which they are not legally entitled?", "a": "Quo-Warranto."}, {"q": "Why did Dr. B.R. Ambedkar call Article 32 the 'heart and soul' of the Constitution?", "a": "Because it guarantees the Right to Constitutional Remedies, allowing citizens to approach the Supreme Court directly to enforce their Fundamental Rights."}, {"q": "In which part of the Constitution are the Directive Principles of State Policy located, and what is their judicial enforceability?", "a": "Part IV (Articles 36 to 51). They are non-justiciable, meaning they cannot be directly enforced in court."}, {"q": "Which DPSP article directs the state to organize Village Panchayats as units of self-government?", "a": "Article 40."}, {"q": "Which article of the Directive Principles was added by the 42nd Amendment to protect the environment, forests, and wildlife?", "a": "Article 48A."}, {"q": "Which DPSP article urges the State to promote international peace, security, and respect for international law?", "a": "Article 51."}, {"q": "According to Article 79, what three components comprise the Parliament of India?", "a": "1. The President of India\n2. The Lok Sabha (House of the People)\n3. The Rajya Sabha (Council of States)"}, {"q": "What is the maximum term and renewal structure of the Rajya Sabha?", "a": "It is a permanent body that never dissolves completely; members serve 6-year terms, with one-third retiring every 2 years."}, {"q": "How many members of the Rajya Sabha are nominated by the President, and on what grounds?", "a": "12 members, nominated for special knowledge or practical experience in literature, science, art, and social service."}, {"q": "What maximum time limit is granted to the Rajya Sabha to review and return a Money Bill to the Lok Sabha?", "a": "14 days. If not returned within 14 days, the bill is deemed passed by both houses."}, {"q": "Who certifies whether a bill is a Money Bill?", "a": "The Speaker of the Lok Sabha, whose decision is final."}, {"q": "Under Article 123, under what condition can the President promulgate an Ordinance?", "a": "When either house of Parliament is not in session and the President is satisfied that circumstances render immediate action necessary."}, {"q": "What three types of emergencies are provided for in the Indian Constitution?", "a": "1. National Emergency (Article 352)\n2. State Emergency / President's Rule (Article 356)\n3. Financial Emergency (Article 360)"}, {"q": "Under Article 75(3), to which body is the Council of Ministers collectively responsible?", "a": "To the Lok Sabha (House of the People)."}, {"q": "Which constitutional amendment introduced Article 352(3), requiring a written decision of the Cabinet before a National Emergency can be proclaimed?", "a": "The 44th Constitutional Amendment Act of 1978."}, {"q": "What is the key role of the Public Accounts Committee (PAC) in Parliament?", "a": "To audit public expenditure and examine the reports of the Comptroller and Auditor General (CAG) to ensure financial accountability."}, {"q": "Who is the ex-officio Chairman of the Rajya Sabha under Article 64?", "a": "The Vice-President of India."}, {"q": "How is the Vice-President of India elected under Article 66?", "a": "By an Electoral College consisting of members of both Houses of Parliament (Lok Sabha and Rajya Sabha) through proportional representation by single transferable vote."}, {"q": "Under Article 155, how is the Governor of a State appointed?", "a": "By the President of India by warrant under hand and seal."}, {"q": "What principle regarding President's Rule under Article 356 was laid down in S.R. Bommai v. Union of India (1994)?", "a": "The proclamation of President's Rule is subject to judicial review, and the strength of a state ministry must be tested on the floor of the Assembly."}, {"q": "Which article of the Constitution provides for the appointment of the Chief Minister and Council of Ministers in a State?", "a": "Article 164."}, {"q": "Which article governs the election of the Speaker and Deputy Speaker of a State Legislative Assembly?", "a": "Article 178."}, {"q": "Under the Tenth Schedule (Anti-Defection Law), who holds the initial power to decide on disqualifications of Assembly members?", "a": "The Speaker of the Legislative Assembly."}, {"q": "Under Article 169, what procedure must be followed to create or abolish a State Legislative Council (Vidhan Parishad)?", "a": "The State Legislative Assembly must pass a resolution by a special majority, following which Parliament may pass a law to give effect to the creation or abolition."}, {"q": "Which constitutional amendments established mandatory local self-governance institutions in rural and urban India?", "a": "The 73rd Amendment Act (rural/PRIs) and the 74th Amendment Act (urban/Municipalities) of 1992."}, {"q": "Which parts and schedules were added to the Constitution by the 73rd and 74th Amendments?", "a": "73rd Amendment: Part IX and the 11th Schedule (29 functional subjects).\n74th Amendment: Part IX-A and the 12th Schedule (18 functional subjects)."}, {"q": "What is the three-tier administrative structure of Panchayati Raj Institutions under the 73rd Amendment?", "a": "1. Gram Panchayat (village level)\n2. Panchayat Samiti (block/intermediate level)\n3. Zila Parishad (district level)"}, {"q": "What mandatory reservation quota is established for women in local governance bodies under the 73rd and 74th Amendments?", "a": "At least one-third (1/3) of all seats and office posts must be reserved for women."}, {"q": "Which mandatory constitutional body is set up every 5 years under Article 243I to review the financial position of local bodies?", "a": "The State Finance Commission."}, {"q": "What is the function of the State Election Commission established under Article 243K?", "a": "To superintend, direct, and control the preparation of electoral rolls and conduct all elections to Panchayats and Municipalities."}, {"q": "What is the purpose of the Panchayats (Extension to Scheduled Areas) Act, 1996 (PESA)?", "a": "To extend Part IX provisions to Fifth Schedule tribal areas with modifications that safeguard customary practices, traditional rights, and local resources through Gram Sabhas."}, {"q": "Under Article 5, what are the three conditions for conferring citizenship at the commencement of the Constitution?", "a": "Domicile in Indian territory plus any one of the following: being born in India, having either parent born in India, or being ordinarily resident in India for at least 5 years preceding January 26, 1950."}];
+const KEY = "constitution-flashcards-v1";
+let status = {};
+try { status = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { status = {}; }
+let order = CARDS.map(function (_, i) { return i; });
+let pos = 0, flipped = false, onlyReview = false, confirmReset = false, timer = null;
+const $ = function (id) { return document.getElementById(id); };
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(status)); } catch (e) {} }
+function deck() { return onlyReview ? order.filter(function (i) { return status[i] === "review"; }) : order; }
+
+function showCard() {
+  const d = deck();
+  if (!d.length) return;
+  const id = d[pos];
+  $("q").textContent = CARDS[id].q;
+  $("a").textContent = CARDS[id].a;
+  $("num").textContent = "Card " + (id + 1);
+  $("pill").hidden = status[id] !== "review";
+}
+
+function render(delayText) {
+  const d = deck();
+  if (pos >= d.length) pos = Math.max(0, d.length - 1);
+  const has = d.length > 0;
+  $("stage").style.display = has ? "flex" : "none";
+  $("empty").style.display = has ? "none" : "flex";
+  $("rate").style.display = has ? "grid" : "none";
+  $("nav").style.display = has ? "grid" : "none";
+  $("count").textContent = has ? (pos + 1) + " / " + d.length : "0 / 0";
+  $("card").classList.toggle("flipped", flipped);
+  $("prev").disabled = pos <= 0;
+  $("next").disabled = pos >= d.length - 1;
+  let known = 0, review = 0;
+  CARDS.forEach(function (_, i) { if (status[i] === "known") known++; else if (status[i] === "review") review++; });
+  $("nKnown").textContent = known; $("nReview").textContent = review; $("nLeft").textContent = CARDS.length - known - review;
+  $("bar").style.width = (known / CARDS.length * 100) + "%";
+  $("onlyReview").setAttribute("aria-pressed", String(onlyReview));
+  $("reset").textContent = confirmReset ? "Tap again to confirm" : "Reset progress";
+  if (!has && onlyReview) {
+    $("emptyTitle").textContent = "Nothing to review";
+    $("emptyText").textContent = 'Cards you mark "Review again" will collect here.';
+  }
+  clearTimeout(timer);
+  if (delayText) timer = setTimeout(showCard, 230); else showCard();
+}
+
+function go(n) {
+  const d = deck();
+  const t = Math.min(Math.max(n, 0), d.length - 1);
+  if (t === pos && !flipped) return;
+  const wasFlipped = flipped;
+  flipped = false; pos = t; render(wasFlipped);
+}
+function flip() { if (deck().length) { flipped = !flipped; render(false); } }
+function mark(kind) {
+  const d = deck(); if (!d.length) return;
+  status[d[pos]] = kind; save();
+  const wasFlipped = flipped; flipped = false;
+  if (onlyReview && kind === "known") { render(wasFlipped); return; }
+  if (pos < d.length - 1) pos++;
+  render(wasFlipped);
+}
+
+$("card").addEventListener("click", flip);
+$("card").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+$("prev").addEventListener("click", function () { go(pos - 1); });
+$("next").addEventListener("click", function () { go(pos + 1); });
+$("got").addEventListener("click", function () { mark("known"); });
+$("again").addEventListener("click", function () { mark("review"); });
+$("shuffle").addEventListener("click", function () {
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  pos = 0; flipped = false; render(false);
+});
+$("onlyReview").addEventListener("click", function () {
+  onlyReview = !onlyReview; pos = 0; flipped = false; render(false);
+});
+$("showAll").addEventListener("click", function () { onlyReview = false; pos = 0; flipped = false; render(false); });
+$("reset").addEventListener("click", function () {
+  if (!confirmReset) { confirmReset = true; render(false); setTimeout(function () { confirmReset = false; render(false); }, 3000); return; }
+  status = {}; save(); confirmReset = false; pos = 0; flipped = false; render(false);
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") go(pos + 1);
+  else if (e.key === "ArrowLeft") go(pos - 1);
+});
+
+let sx = null, sy = null;
+$("card").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$("card").addEventListener("touchend", function (e) {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  sx = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    e.preventDefault();
+    go(dx < 0 ? pos + 1 : pos - 1);
+  }
+});
+render(false);
+</script>

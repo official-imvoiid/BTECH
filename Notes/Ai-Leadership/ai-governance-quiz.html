@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Governance</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh; padding: 20px; color: #333;
+}
+.container { max-width: 700px; margin: 0 auto; }
+.header { text-align: center; color: #fff; padding: 30px 20px; }
+.header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+.header .meta { font-size: 14px; opacity: 0.9; }
+.progress-bar { background: rgba(255,255,255,0.3); border-radius: 10px; height: 8px; margin: 20px 0; overflow: hidden; }
+.progress-fill { background: #fff; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
+.question { background: #fff; border-radius: 16px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; }
+.question.active { display: block; }
+.q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 13px; color: #888; }
+.q-number { font-weight: 600; color: #667eea; }
+.q-text { font-size: 18px; font-weight: 600; line-height: 1.5; margin-bottom: 25px; color: #222; }
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option-wrapper { display: flex; flex-direction: column; }
+.option {
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px;
+  border: 2px solid #e8e8e8; border-radius: 12px; background: #fafafa;
+  cursor: pointer; transition: all 0.2s; text-align: left; font-size: 15px; width: 100%;
+}
+[dir="rtl"] .option { text-align: right; flex-direction: row-reverse; }
+.option:hover:not(.disabled) { border-color: #667eea; background: #f5f3ff; }
+.option.selected { border-color: #667eea; background: #ede9fe; }
+.option.correct { border-color: #22c55e; background: #dcfce7; }
+.option.incorrect { border-color: #ef4444; background: #fee2e2; }
+.option.disabled { cursor: default; }
+.option.show-correct { border-color: #22c55e; background: #dcfce7; }
+.opt-label {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; background: #e8e8e8;
+  font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.option.selected .opt-label { background: #667eea; color: #fff; }
+.option.correct .opt-label { background: #22c55e; color: #fff; }
+.option.incorrect .opt-label { background: #ef4444; color: #fff; }
+.option.show-correct .opt-label { background: #22c55e; color: #fff; }
+.opt-text { padding-top: 5px; line-height: 1.5; }
+
+/* Individual option feedback */
+.option-feedback {
+  margin: 8px 0 4px 46px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+[dir="rtl"] .option-feedback { margin-left: 0; margin-right: 46px; }
+.option-feedback.correct-feedback {
+  background: #dcfce7;
+  border-left: 3px solid #22c55e;
+}
+.option-feedback.incorrect-feedback {
+  background: #fef3f2;
+  border-left: 3px solid #fca5a5;
+}
+[dir="rtl"] .option-feedback.correct-feedback,
+[dir="rtl"] .option-feedback.incorrect-feedback {
+  border-left: none;
+  border-right: 3px solid;
+}
+[dir="rtl"] .option-feedback.correct-feedback { border-right-color: #22c55e; }
+[dir="rtl"] .option-feedback.incorrect-feedback { border-right-color: #fca5a5; }
+.feedback-status {
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.feedback-status.correct { color: #166534; }
+.feedback-status.incorrect { color: #991b1b; }
+.feedback-rationale { color: #444; }
+
+/* Hint box */
+.hint-box {
+  margin: 12px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+}
+.hint-toggle {
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #92400e;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hint-toggle:hover { background: #fef3c7; }
+.hint-content {
+  padding: 0 16px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s, padding 0.3s;
+  font-size: 14px;
+  color: #78350f;
+  line-height: 1.5;
+}
+.hint-box.show .hint-content {
+  padding: 0 16px 12px;
+  max-height: 200px;
+}
+
+.next-btn {
+  margin-top: 20px; width: 100%; padding: 14px;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none;
+  border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+.hidden { display: none !important; }
+.results { background: #fff; border-radius: 16px; padding: 40px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; }
+.results.active { display: block; }
+.results h2 { font-size: 28px; margin-bottom: 10px; color: #333; }
+.results .score { font-size: 64px; font-weight: 700; color: #667eea; margin: 20px 0; }
+.results .score-text { font-size: 18px; color: #666; margin-bottom: 30px; }
+.restart-btn {
+  padding: 14px 40px; background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+
+/* Math CSS */
+.math, .math-block { font-family: "Cambria Math", "Times New Roman", Times, serif; font-style: italic; }
+.math-block { display: block; text-align: center; margin: 10px 0; font-size: 110%; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.9em; }
+.frac-num { border-bottom: 1px solid currentColor; padding: 0 4px 2px; line-height: 1.2; }
+.frac-den { padding: 2px 4px 0; line-height: 1.2; }
+.sqrt { white-space: nowrap; }
+.sqrt-content { border-top: 1px solid currentColor; padding: 0 3px; margin-left: 2px; }
+sup, sub { font-size: 0.75em; }
+sup { vertical-align: super; }
+sub { vertical-align: sub; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>AI Governance</h1>
+    <div class="meta">27 questions</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+  </div>
+  <div id="quiz-container">
+        <div class="question" data-index="0">
+          <div class="q-header">
+            <span class="q-number">Question 1</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">In retail demand forecasting, relying on a single point estimate without a range attached creates a specific operational failure mode when overstocking and understocking carry asymmetric costs. What is the primary mechanism behind this failure?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider how collapsing uncertain outcomes into a single number affects decisions when mistakes in opposite directions carry unequal costs.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Point estimates collapse uncertainty into an average value, driving decisions toward average actions that fail whenever overshooting and undershooting carry unequal financial penalties.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">A point estimate silently pushes decision-makers toward the mean action, which is optimal only when cost trade-offs are symmetrical.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Point estimates collapse uncertainty into an average value, driving decisions toward average actions that fail whenever overshooting and undershooting carry unequal financial penalties.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Point estimates affect the decision logic of humans or software, not the system execution schedule of IT batch jobs.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">A point estimate prevents automated inventory management systems from executing scheduled batch processing.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Point estimates affect the decision logic of humans or software, not the system execution schedule of IT batch jobs.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Point estimates do not systematically skew predictions by product speed; rather, they conceal the asymmetric cost structure of decision-making.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">A point estimate forces the model to overestimate demand for fast-moving items while underestimating slow-moving items.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Point estimates do not systematically skew predictions by product speed; rather, they conceal the asymmetric cost structure of decision-making.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Point estimates provide no measure of dispersion or variance, meaning they cannot automatically calculate safety margins for tail events.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">A point estimate automatically adjusts safety stock levels upward to cover extreme tail events.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Point estimates provide no measure of dispersion or variance, meaning they cannot automatically calculate safety margins for tail events.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="1">
+          <div class="q-header">
+            <span class="q-number">Question 2</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A predictive model deployed to identify customers at risk of non-renewal achieves an accuracy score of 89%. Under what specific comparative condition does this model possess negative organizational value?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about what simple benchmark must always be shown in the same table to evaluate whether accuracy is actually impressive.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="A model that performs worse than a simple naive benchmark consumes resources while laundering inferior guesses into authoritative-looking numbers.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">When a naive baseline model evaluated on the exact same data, horizon, and aggregation achieves an accuracy of 94%.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">A model that performs worse than a simple naive benchmark consumes resources while laundering inferior guesses into authoritative-looking numbers.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Tabular batch data is standard for retention modeling; using non-streaming data does not make a model inherently negative in value.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">When the dataset relies on historical tabular records rather than real-time data streams.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Tabular batch data is standard for retention modeling; using non-streaming data does not make a model inherently negative in value.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Imbalances between false positives and false negatives reflect threshold choices and cost ratios, not inherent negative value relative to a baseline.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">When the false positive rate exceeds the false negative rate by more than five percentage points.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Imbalances between false positives and false negatives reflect threshold choices and cost ratios, not inherent negative value relative to a baseline.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Relative software licensing costs do not determine whether a model's underlying prediction adds or destroys operational value.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">When the maintenance budget for the model exceeds 10% of the software license cost.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Relative software licensing costs do not determine whether a model's underlying prediction adds or destroys operational value.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="2">
+          <div class="q-header">
+            <span class="q-number">Question 3</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">What is the key operational distinction between template-matching extraction and model-based extraction in document processing pipelines?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on how each approach handles a document layout it has never seen before.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Rule-based template matching is computationally lightweight, whereas model-based contextual extraction requires neural networks.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Template matching requires continuous GPU acceleration, whereas model-based extraction runs entirely on CPU rule engines.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Rule-based template matching is computationally lightweight, whereas model-based contextual extraction requires neural networks.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Template matching is brittle but highly reliable for static vendor layouts, while model-based extraction generalizes across new document structures at a higher compute cost.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Template matching relies on fixed spatial rules for known layouts, whereas model-based extraction uses context to extract fields from unfamiliar layouts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Template matching is brittle but highly reliable for static vendor layouts, while model-based extraction generalizes across new document structures at a higher compute cost.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Template matching struggles with multi-page variations because fixed bounding boxes fail when tables cross page boundaries.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Template matching extracts multi-page tables automatically, whereas model-based extraction is limited to single field inputs.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Template matching struggles with multi-page variations because fixed bounding boxes fail when tables cross page boundaries.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Template matching performs poorly on handwritten text due to positional variance; handwriting recognition depends on optical character recognition models.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Template matching processes handwritten text effectively, whereas model-based extraction functions only on digital native PDFs.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Template matching performs poorly on handwritten text due to positional variance; handwriting recognition depends on optical character recognition models.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="3">
+          <div class="q-header">
+            <span class="q-number">Question 4</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">An organization automates invoice processing where clean invoices (70% of total volume) consume 30% of human effort, while complex exceptions (30% of total volume) consume 70% of human effort. If straight-through processing automates 100% of the clean invoices, what is the net reduction in total processing effort?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Distinguish between the percentage of volume automated and the percentage of effort that volume actually required.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Automating the clean 70% of volume only removes the 30% of effort that those easy cases required, leaving the concentrated 70% effort tail intact.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">30% reduction in overall effort.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Automating the clean 70% of volume only removes the 30% of effort that those easy cases required, leaving the concentrated 70% effort tail intact.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Net effort reduction depends directly on the effort distribution, not an average of volume and effort percentages.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">50% reduction in overall effort.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Net effort reduction depends directly on the effort distribution, not an average of volume and effort percentages.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Confusing volume percentage with effort percentage leads to overestimating savings; automating 70% of volume does not equal 70% effort reduction.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">70% reduction in overall effort.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Confusing volume percentage with effort percentage leads to overestimating savings; automating 70% of volume does not equal 70% effort reduction.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Exceptional cases requiring manual argument and correction remain completely un-automated.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">100% reduction in overall effort.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Exceptional cases requiring manual argument and correction remain completely un-automated.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="4">
+          <div class="q-header">
+            <span class="q-number">Question 5</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">When modernizing public service delivery, administrators must select the appropriate technological tool for each task. Which of the following tasks are correctly paired with a deterministic Rule Engine or direct Lookup rather than a machine learning model?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Identify which tasks can be fully written down as unambiguous, exact mathematical logic or database queries.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Evaluating calendar cutoff dates involves clear conditional logic that can be expressed completely as an explicit rule.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Checking whether an income certificate application was submitted prior to a fixed deadline.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Evaluating calendar cutoff dates involves clear conditional logic that can be expressed completely as an explicit rule.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Unstructured text classification involving linguistic ambiguity and varied phrasing requires probabilistic model-based pattern recognition.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Classifying free-text citizen grievances written with spelling variations into administrative departments.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Unstructured text classification involving linguistic ambiguity and varied phrasing requires probabilistic model-based pattern recognition.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Identity verification against a database is a precise lookup operation that yields exact, deterministic results without probabilistic inference.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Verifying an applicant's national identity number against a central registry.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Identity verification against a database is a precise lookup operation that yields exact, deterministic results without probabilistic inference.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Contextual anomaly detection across multidimensional behavioral patterns requires probabilistic modeling rather than fixed rules.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Flagging subtle financial transaction anomalies based on complex historical patterns.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Contextual anomaly detection across multidimensional behavioral patterns requires probabilistic modeling rather than fixed rules.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="5">
+          <div class="q-header">
+            <span class="q-number">Question 6</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Why do algorithmic exclusion errors in public welfare schemes tend to persist undetected for years, whereas false positive fraud flags in commercial banking are quickly corrected?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider who appears in official complaint data and who is rendered invisible when access channels carry high costs.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="The persistent exclusion issue stems from data visibility and reporting channels, not differences in model architectures.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Welfare system algorithms operate deterministically, whereas banking fraud systems use generative language models.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The persistent exclusion issue stems from data visibility and reporting channels, not differences in model architectures.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Commercial banks rely heavily on automated flags; their errors surface because affected customers immediately contact support.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Commercial banks are legally mandated to perform daily manual audits of all transaction flags, unlike welfare agencies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Commercial banks rely heavily on automated flags; their errors surface because affected customers immediately contact support.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="System metrics count administrative successes and removed duplicates while remaining structurally blind to wrongly excluded people who cannot access complaint channels.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Wrongly excluded welfare beneficiaries disappear from official data because filing a grievance requires knowledge, time, and resources they lack.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">System metrics count administrative successes and removed duplicates while remaining structurally blind to wrongly excluded people who cannot access complaint channels.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Welfare systems often drift toward exclusion because false matches are visible and penalized, whereas non-matches are silent.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Welfare administration rules intentionally prioritize false positives over false negatives to maximize operational spending.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Welfare systems often drift toward exclusion because false matches are visible and penalized, whereas non-matches are silent.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="6">
+          <div class="q-header">
+            <span class="q-number">Question 7</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">An organization attempts to eliminate bias from its recruitment model by removing caste, gender, and religion columns from the training database. Why does this 'fairness through unawareness' approach fail?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Reflect on how non-sensitive fields like location or education history correlate with demographic categories.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Model predictive accuracy often remains unchanged or high precisely because the proxy variables retain the predictive information.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Dropping sensitive fields automatically causes model accuracy to fall below the naive baseline.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Model predictive accuracy often remains unchanged or high precisely because the proxy variables retain the predictive information.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Models process only the data matrices provided to them; they do not autonomously fetch outside demographic records.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Machine learning algorithms automatically query external public registries to restore missing demographic columns.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Models process only the data matrices provided to them; they do not autonomously fetch outside demographic records.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Sensitive demographic traits are deeply woven through non-sensitive fields; flexible models utilize these statistical correlations as effective proxies.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Redundant features like pincode, school board, mother tongue, and home district act as proxies that reconstruct the protected attributes.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Sensitive demographic traits are deeply woven through non-sensitive fields; flexible models utilize these statistical correlations as effective proxies.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Tree-based models handle missing or dropped columns easily without mathematical instability.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Removing columns breaks the mathematical matrix inversion required for decision tree gradient boosting.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Tree-based models handle missing or dropped columns easily without mathematical instability.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="7">
+          <div class="q-header">
+            <span class="q-number">Question 8</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A credit scoring model passes two respected fairness tests—'predictive parity' and 'equal opportunity'—across District A and District B. However, District B historically suffers from lower market access and drought, resulting in a lower baseline repayment rate. What is the operational consequence of deploying this model?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider what happens when a model strictly honors different underlying historical repayment rates across two regions.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Honoring base rates across unequal populations means a statistically fair model reproduces and perpetuates historical disadvantage.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">District B receives half the credit per capita compared to District A, reinforcing regional economic disparity under a certified 'fair' model.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Honoring base rates across unequal populations means a statistically fair model reproduces and perpetuates historical disadvantage.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="The model maintains equal accuracy and true positive rates across both districts, so standard credit thresholds are maintained rather than lowered.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">District B's default rate will double because the fairness criteria force the bank to loosen credit standards in poorer regions.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The model maintains equal accuracy and true positive rates across both districts, so standard credit thresholds are maintained rather than lowered.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Holdout groups must be deliberately designed and implemented by management; models do not deploy holdouts automatically.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The system will trigger a randomized approval holdout to re-balance historical repayment figures across both regions.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Holdout groups must be deliberately designed and implemented by management; models do not deploy holdouts automatically.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Predictive parity and equal opportunity balance conditional probabilities, not raw approval counts across unequal base rates.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The model will automatically equalize loan approval volumes across both districts to satisfy regulatory compliance.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Predictive parity and equal opportunity balance conditional probabilities, not raw approval counts across unequal base rates.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="8">
+          <div class="q-header">
+            <span class="q-number">Question 9</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Under the risk-tiered framework of the European Union's AI Act, how are applications designated as 'high-risk' governed?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Distinguish between prohibited uses, high-risk conditional uses, and simple transparency requirements.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Transparency notifications apply to lower-risk categories; high-risk applications face extensive technical and operational requirements.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">They are exempt from pre-deployment testing provided users are informed that they are interacting with software.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Transparency notifications apply to lower-risk categories; high-risk applications face extensive technical and operational requirements.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Outright prohibitions apply only to a narrow band of unacceptable uses that harm free society, not the broader high-risk tier.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">They are prohibited outright regardless of accuracy, consent, or administrative utility.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Outright prohibitions apply only to a narrow band of unacceptable uses that harm free society, not the broader high-risk tier.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="The high-risk framework relies on ex-ante conditions imposed prior to deployment rather than purely retrospective remedies.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">They are governed exclusively through post-hoc civil litigation after harm has occurred.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The high-risk framework relies on ex-ante conditions imposed prior to deployment rather than purely retrospective remedies.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="High-risk AI uses are allowed under conditional compliance frameworks established before deployment to mitigate potential harms.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">They are permitted subject to strict ex-ante conditions including data quality standards, human oversight, logging, and continuous monitoring.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">High-risk AI uses are allowed under conditional compliance frameworks established before deployment to mitigate potential harms.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="9">
+          <div class="q-header">
+            <span class="q-number">Question 10</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Which of the following mechanisms represent real operational controls within an enterprise Responsible AI program?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on unglamorous, concrete mechanisms that prevent rubber-stamping and track active operational deployment.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Monitoring modification rates provides an objective behavioral signal showing whether human reviewers are actively evaluating drafts.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Tracking doc-level edit rates in generative drafting tools to detect when human review degenerates into passive acceptance.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Monitoring modification rates provides an objective behavioral signal showing whether human reviewers are actively evaluating drafts.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Committee approvals for individual operational outputs create massive bottlenecks and fail to function at high decision volumes.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Requiring every automated decision to be ratified by a executive steering committee prior to release.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Committee approvals for individual operational outputs create massive bottlenecks and fail to function at high decision volumes.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Auditing concurrences counters automation bias and rubber-stamping caused by asymmetric review incentives.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Sample-auditing human agreements with model recommendations as well as human overrides.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Auditing concurrences counters automation bias and rubber-stamping caused by asymmetric review incentives.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="A system register tied to recurring financial controls ensures unapproved vendor features and default software updates are tracked.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Maintaining a comprehensive inventory of all predictive tools attached to existing procurement and budget review cycles.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">A system register tied to recurring financial controls ensures unapproved vendor features and default software updates are tracked.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="10">
+          <div class="q-header">
+            <span class="q-number">Question 11</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">When evaluating the reversibility of an automated decision error, how must leaders measure the cost and burden of correcting that error?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about whose perspective matters when determining if a mistake can truly be undone without lasting damage.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Audit timelines measure administrative compliance rather than the actual reversibility of harm experienced by the citizen.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">From the perspective of audit compliance, assessing whether the correction note was logged within thirty days.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Audit timelines measure administrative compliance rather than the actual reversibility of harm experienced by the citizen.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Technical compute costs are trivial compared to the real-world impact on the affected party.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">By measuring the computational runtime needed to re-index the training database and re-score the applicant.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Technical compute costs are trivial compared to the real-world impact on the affected party.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="An error that is cheap for an institution to fix internally may be catastrophic and irreversible for the person experiencing it.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">From the position of the affected individual, considering time lost, financial stress, and immediate personal consequences.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">An error that is cheap for an institution to fix internally may be catastrophic and irreversible for the person experiencing it.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Institutional processing convenience ignores the external, non-recoverable harm suffered by the individual during the delay.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">By calculating the staff hours required for customer support to update the database record.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Institutional processing convenience ignores the external, non-recoverable harm suffered by the individual during the delay.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="11">
+          <div class="q-header">
+            <span class="q-number">Question 12</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">According to banking supervisory definitions (such as US guidance SR 11-7), what specifically constitutes 'model risk'?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on the relationship between model decisions, mathematical design flaws, and improper usage contexts.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Commercial software licensing terms are financial vendor management issues, not model risks.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The operational cost inflation caused by unexpected software license renewals.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Commercial software licensing terms are financial vendor management issues, not model risks.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Model risk arises either from fundamental errors within the model design or from applying a sound model outside its intended warrant.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The potential for adverse consequences from decisions based on incorrect or misused model outputs.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Model risk arises either from fundamental errors within the model design or from applying a sound model outside its intended warrant.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Code deprecation is an IT software maintenance risk, distinct from the decision risk posed by model outputs.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The risk that open-source code libraries are deprecated by software maintainers.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Code deprecation is an IT software maintenance risk, distinct from the decision risk posed by model outputs.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Physical hardware and infrastructure failures fall under general operational risk rather than model risk.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The risk of financial loss resulting from physical hardware failures, power outages, or cyberattacks.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Physical hardware and infrastructure failures fall under general operational risk rather than model risk.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="12">
+          <div class="q-header">
+            <span class="q-number">Question 13</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A municipal water utility reports a single aggregate 'non-revenue water' figure of 35%. Why is this single aggregate metric inadequate for operational diagnosis?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the different causes behind unbilled water and whether a single pipe repair fixes illegal tapping or slow meters.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="A single aggregate number masks distinct operational failure modes—engineering, policy, enforcement, and procurement—preventing effective targeted intervention.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">It conflates physical pipe leakage, unbilled public standpost use, commercial theft, and meter under-registration, which all require different fixes.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">A single aggregate number masks distinct operational failure modes—engineering, policy, enforcement, and procurement—preventing effective targeted intervention.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Non-revenue water is a volumetric metric; its flaw lies in aggregating distinct loss types into one uninformative total.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">It measures water pressure variations rather than actual volumetric throughput across the grid.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Non-revenue water is a volumetric metric; its flaw lies in aggregating distinct loss types into one uninformative total.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Separating non-revenue water requires segment boundary metering and policy tracking, not complex tap-level AI.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">It cannot be calculated accurately without deploying machine learning models at every consumer tap.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Separating non-revenue water requires segment boundary metering and policy tracking, not complex tap-level AI.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Evaporation affects raw water availability, but non-revenue water measures distribution loss across network boundaries.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">It fails to incorporate real-time weather data and seasonal reservoir evaporation rates.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Evaporation affects raw water availability, but non-revenue water measures distribution loss across network boundaries.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="13">
+          <div class="q-header">
+            <span class="q-number">Question 14</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A predictive model trained on historical student records indicates that receiving a state welfare scholarship is associated with a higher probability of dropping out of school. What explains this counterintuitive finding?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Recall how selective welfare targeting affects the historical baseline characteristics of the recipient group.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="The result is a valid historical correlation in the data, not a software bug or optimization error.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The training dataset suffered from matrix inversion errors during gradient boosted tree optimization.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The result is a valid historical correlation in the data, not a software bug or optimization error.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Even within a single population, targeting rules generate strong positive correlations between aid and baseline risk.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The model was trained exclusively on rural districts while evaluated on urban school populations.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Even within a single population, targeting rules generate strong positive correlations between aid and baseline risk.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="This misinterprets correlation as causation, ignoring the baseline demographic vulnerability of scholarship recipients.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Scholarship payouts create a financial disincentive that encourages students to leave education for employment.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">This misinterprets correlation as causation, ignoring the baseline demographic vulnerability of scholarship recipients.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Predictive models detect correlations in historical data without distinguishing cause from effect; here, the model learned the department's targeting criteria.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The model absorbed the department's targeting rule, which selected the most economically vulnerable households with higher baseline dropout rates.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Predictive models detect correlations in historical data without distinguishing cause from effect; here, the model learned the department's targeting criteria.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="14">
+          <div class="q-header">
+            <span class="q-number">Question 15</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Why does standard lowest-price public procurement—designed for defined physical assets like bridges—fail when applied to AI model development?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about whether data quality and model accuracy can be truthfully known before inspecting a department's actual database.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Procurement regulations do not mandate time-and-materials billing for software; the failure stems from upfront specification of data-dependent outputs.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Bridges require fixed-scope contracts, whereas AI software procurement is legally required to use time-and-materials billing.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Procurement regulations do not mandate time-and-materials billing for software; the failure stems from upfront specification of data-dependent outputs.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Open-source software is widely permitted; the core structural failure is evaluating models as fixed physical deliverables.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Public procurement regulations forbid government agencies from deploying software built on open-source libraries.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Open-source software is widely permitted; the core structural failure is evaluating models as fixed physical deliverables.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Data quality cannot be known prior to inspection; fixed-spec tenders reward unrealistic accuracy claims over honest exploratory assessment.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">It demands fixed upfront performance targets before seeing data, selecting for the most optimistic promises and thinnest teams.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Data quality cannot be known prior to inspection; fixed-spec tenders reward unrealistic accuracy claims over honest exploratory assessment.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="AI models are regularly procured as commercial items, but traditional asset specifications match poorly with uncertain data quality.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Vendor contracts for software development must be classified as research grants rather than commercial procurements.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">AI models are regularly procured as commercial items, but traditional asset specifications match poorly with uncertain data quality.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="15">
+          <div class="q-header">
+            <span class="q-number">Question 16</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">What structural risk differentiates a system that continuously updates its weights from live data streams compared to one performing real-time inference on an offline-trained model?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider who controls the input data when a model updates its learned weights directly from live user traffic.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Offline-trained models process unstructured inputs in real-time inference regularly across industrial settings.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Real-time inference models are structurally incapable of processing unstructured inputs like text or images.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Offline-trained models process unstructured inputs in real-time inference regularly across industrial settings.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Inference compute requirements depend on model architecture and parameter count, not whether training occurs online or offline.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Continuous learning models require higher GPU memory bandwidth during inference than offline-trained models.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Inference compute requirements depend on model architecture and parameter count, not whether training occurs online or offline.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Live updating exposes the model to adversarial training and continuous drift, leaving no fixed model version to audit or defend.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Continuous learning models can be manipulated by malicious input streams and drift without clear versioning or sign-off points.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Live updating exposes the model to adversarial training and continuous drift, leaving no fixed model version to audit or defend.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Data residence depends on server hosting location, not whether model inference is offline or online.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Real-time inference models automatically violate local data residence regulations under statutory privacy laws.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Data residence depends on server hosting location, not whether model inference is offline or online.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="16">
+          <div class="q-header">
+            <span class="q-number">Question 17</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">An industrial plant deploys a predictive maintenance model on heavy machinery. Over two years, unplanned breakdowns drop to near zero, but spare parts consumption and maintenance expenditure rise. Why does this project encounter internal political fragility?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Reflect on what happens to the proof of a breakdown when maintenance successfully prevents that breakdown from happening.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Predictive maintenance relies on stable physical physics (vibration, heat); the model's accuracy does not degrade due to mathematical instability.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The model's underlying physical equations lose mathematical stability after two years of operation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Predictive maintenance relies on stable physical physics (vibration, heat); the model's accuracy does not degrade due to mathematical instability.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="The fragility is political and financial during budget meetings, not a result of exponential false positive escalation.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Engineers lose trust in the system because false positive alerts increase exponentially over time.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The fragility is political and financial during budget meetings, not a result of exponential false positive escalation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="The prevention paradox dictates that acting on early flags prevents catastrophic failures from occurring, destroying the data that would prove the intervention was necessary.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Successful interventions eliminate visible evidence of prevented failures, making the system appear overly cautious and expensive.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The prevention paradox dictates that acting on early flags prevents catastrophic failures from occurring, destroying the data that would prove the intervention was necessary.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Model execution costs are minor compared to the budget scrutiny driven by rising visible parts and labor costs.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The model requires continuous retraining using simulated test rig data that consumes the operational budget.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Model execution costs are minor compared to the budget scrutiny driven by rising visible parts and labor costs.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="17">
+          <div class="q-header">
+            <span class="q-number">Question 18</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Why do Large Language Models fail quietly and convincingly when drafting legal affidavits or technical summaries?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about what next-token prediction is optimizing for, and whether prose style correlates with truth.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Language models optimize for linguistic probability rather than factual truth; fluently structured sentences can be completely fabricated.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Fluency and accuracy are produced by the same next-token prediction mechanism, so well-crafted prose provides no signal of factual truth.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Language models optimize for linguistic probability rather than factual truth; fluently structured sentences can be completely fabricated.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Context windows retain text up to token limits; they do not systematically target or filter out numbers.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Context windows automatically erase numeric values to prevent unintended leaks of confidential records.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Context windows retain text up to token limits; they do not systematically target or filter out numbers.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Quantization levels are fixed runtime settings and do not dynamically alter based on input vocabulary.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Generative models automatically shift to low-precision quantization whenever domain-specific legal terminology is detected.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Quantization levels are fixed runtime settings and do not dynamically alter based on input vocabulary.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Fabricated citations emerge naturally from statistical word association, not from programmed backup rules.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The software is programmed to insert dummy citations whenever user prompts lack explicitly specified source bounds.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Fabricated citations emerge naturally from statistical word association, not from programmed backup rules.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="18">
+          <div class="q-header">
+            <span class="q-number">Question 19</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">What is the primary operational cause of widespread 'shadow AI' usage (staff using unsanctioned external tools) inside an organization?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the difference in user experience and accessibility between consumer tools and official IT-approved enterprise software.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Access limitations stem from internal provision gaps rather than vendor tenure constraints.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Commercial enterprise AI contracts restrict access to employees with less than five years of tenure.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Access limitations stem from internal provision gaps rather than vendor tenure constraints.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Shadow AI is driven by convenience and utility in completing heavy workloads, not malice or intentional policy evasion.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Employees actively intend to violate privacy policies to hide low personal productivity metrics.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Shadow AI is driven by convenience and utility in completing heavy workloads, not malice or intentional policy evasion.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Shadow AI occurs despite IT security restrictions, not because IT intentionally opens ports to offload desktop compute.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Enterprise IT departments intentionally open network ports to reduce local desktop hardware processing loads.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Shadow AI occurs despite IT security restrictions, not because IT intentionally opens ports to offload desktop compute.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Shadow AI thrives when official institutional tools are slower, clunkier, or less capable than consumer tools needed to complete daily tasks.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">External tools are superior, immediately available, and free, revealing a gap between official IT provision and actual work demands.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Shadow AI thrives when official institutional tools are slower, clunkier, or less capable than consumer tools needed to complete daily tasks.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="19">
+          <div class="q-header">
+            <span class="q-number">Question 20</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Why do AI initiatives frequently fail to deliver measurable operational value despite successful technical pilots conducted by technology teams?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Look for organizational, budgetary, and authority mismatches between technology procurement and business execution.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Realizing value requires changing operational business processes, which technology leaders rarely have authority to mandate.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The IT sponsor lacks authority to alter operational workflows, underwriting rules, or staff performance incentives.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Realizing value requires changing operational business processes, which technology leaders rarely have authority to mandate.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Failing to remove redundant manual reviews increases total process cost and runtime while claiming efficiency gains.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The organization adds the automated model as an extra approval layer in front of an unchanged legacy process.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Failing to remove redundant manual reviews increases total process cost and runtime while claiming efficiency gains.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Focusing expenditure on software licenses leaves the expensive human and operational elements required for transformation starved of resources.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Project budgets fund software licenses while leaving process redesign, data cleaning, and staff retraining unfunded.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Focusing expenditure on software licenses leaves the expensive human and operational elements required for transformation starved of resources.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Tabular transaction processing is mature and forms the core capability of business analytics tools.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Standard machine learning algorithms cannot process tabular transaction databases.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Tabular transaction processing is mature and forms the core capability of business analytics tools.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="20">
+          <div class="q-header">
+            <span class="q-number">Question 21</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A card fraud detection model evaluates 10,000,000 daily transactions where actual fraud occurs in 1 out of 10,000 cases (1,000 true frauds). The system catches 90% of real frauds (900 true positives) with a 1% false positive rate on legitimate transactions. Approximately how many false positive alerts does it generate daily?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Calculate 1% of the clean, non-fraudulent transaction volume (nearly 10 million items).</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="This miscalculates the impact of a 1% error rate applied across millions of non-fraudulent events.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Fewer than 100 false positive alerts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">This miscalculates the impact of a 1% error rate applied across millions of non-fraudulent events.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="This confuses the number of true fraud cases with the false positive rate applied to the massive volume of clean transactions.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Exactly 1,000 false positive alerts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">This confuses the number of true fraud cases with the false positive rate applied to the massive volume of clean transactions.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="10,000 corresponds to 0.1% of total transactions, miscalculating the 1% rate on clean volume.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Around 10,000 false positive alerts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">10,000 corresponds to 0.1% of total transactions, miscalculating the 1% rate on clean volume.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="1% of the 9,999,000 legitimate transactions equals roughly 100,000 false alarms, outnumbering true fraud catches by over 100 to 1.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Roughly 100,000 false positive alerts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">1% of the 9,999,000 legitimate transactions equals roughly 100,000 false alarms, outnumbering true fraud catches by over 100 to 1.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="21">
+          <div class="q-header">
+            <span class="q-number">Question 22</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">How does Retrieval-Augmented Generation (RAG) reduce hallucination in Large Language Model outputs for institutional tasks?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the difference between taking an open-book exam with source pages provided versus taking a closed-book memory test.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="RAG supplies grounded context within the prompt dynamically, allowing the model to perform reading comprehension over provided facts rather than relying on parametric memory.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">It fetches relevant passages from an authoritative corpus at query time and inserts them into the prompt, shifting the task from memory recall to comprehension.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">RAG supplies grounded context within the prompt dynamically, allowing the model to perform reading comprehension over provided facts rather than relying on parametric memory.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Token decoders remain open to standard vocabulary; RAG bounds generated facts by providing grounding source passages.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">It restricts model output tokens to a fixed dictionary derived from local administrative circulars.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Token decoders remain open to standard vocabulary; RAG bounds generated facts by providing grounding source passages.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="RAG modifies prompt context dynamically; it does not alter or re-train internal model parameters during inference.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">It continuously updates the model's neural network weights using real-time fine-tuning on incoming files.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">RAG modifies prompt context dynamically; it does not alter or re-train internal model parameters during inference.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="RAG passes retrieved text and structured content into the language model prompt rather than bypassing generation.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">It routes search queries through a rule engine that bypasses the generative model whenever documents contain tables.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">RAG passes retrieved text and structured content into the language model prompt rather than bypassing generation.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="22">
+          <div class="q-header">
+            <span class="q-number">Question 23</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Which of the following statements describe effective chunking strategies when indexing administrative documents for a RAG vector database?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Evaluate how semantic dilution, document structure, and source citations impact retrieval quality.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Metadata linkage ensures that retrieved content can be immediately verified against the original legal or administrative document by human reviewers.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Preserving document metadata (file name, clause number, page) with each chunk enables downstream verification against official sources.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Metadata linkage ensures that retrieved content can be immediately verified against the original legal or administrative document by human reviewers.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Fixed character splitting is an arbitrary default that frequently breaks clauses, tables, and sentences across awkward boundaries.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Standard 1000-character splitting with 200-character overlap eliminates the need to inspect raw document extraction quality.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Fixed character splitting is an arbitrary default that frequently breaks clauses, tables, and sentences across awkward boundaries.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="A large chunk covering multiple unrelated topics averages vector directions, reducing similarity scores for specific queries.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Creating excessively large chunks dilutes specific semantic vectors, causing targeted queries to rank poorly.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">A large chunk covering multiple unrelated topics averages vector directions, reducing similarity scores for specific queries.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Aligning chunk boundaries with natural document sections ensures discrete administrative ideas remain complete within single retrieved passages.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Splitting text along structural boundaries (such as numbered clauses or FAQ items) preserves semantic coherence better than fixed character counts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Aligning chunk boundaries with natural document sections ensures discrete administrative ideas remain complete within single retrieved passages.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="23">
+          <div class="q-header">
+            <span class="q-number">Question 24</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A multi-agent system processes administrative files through six sequential model-driven stages. If each stage performs with an independent accuracy of 90% (<span class="math">0.90</span>), what is the overall reliability of the six-stage chain?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Multiply the single-stage accuracy rate (<span class="math">0.90</span>) across six sequential steps.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Overall accuracy does not equal single-step accuracy because errors compound at each stage of the sequence.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Exactly 90% overall accuracy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Overall accuracy does not equal single-step accuracy because errors compound at each stage of the sequence.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="81% represents $0.90^2$, which accounts for only two steps in the sequence rather than six.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Approximately 81% overall accuracy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">81% represents <span class="math">0.90<sup>2</sup></span>, which accounts for only two steps in the sequence rather than six.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Chain reliability multiplies across independent steps ($0.90^6 \approx 0.531$), turning high individual step accuracy into a coin toss over long sequences.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Approximately 53% overall accuracy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Chain reliability multiplies across independent steps (<span class="math">0.90<sup>6</sup> ≈ 0.531</span>), turning high individual step accuracy into a coin toss over long sequences.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="74% represents $0.95^6$, corresponding to a higher single-step accuracy of 95%.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Approximately 74% overall accuracy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">74% represents <span class="math">0.95<sup>6</sup></span>, corresponding to a higher single-step accuracy of 95%.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="24">
+          <div class="q-header">
+            <span class="q-number">Question 25</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">When running Large Language Models locally on standard enterprise desktop hardware, what is typically the primary hardware bottleneck governing token generation speed?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Identify the hardware component responsible for moving billions of weight numbers to the chip for every single word output.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Disk storage dictates how many models can be stored offline, not how fast active parameters are transferred during live text generation.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Available solid-state drive (SSD) storage capacity.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Disk storage dictates how many models can be stored offline, not how fast active parameters are transferred during live text generation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Local models execute entirely on local hardware memory and compute, making network bandwidth irrelevant during generation.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Local network download speed.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Local models execute entirely on local hardware memory and compute, making network bandwidth irrelevant during generation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Screen rendering speed has no impact on numerical matrix multiplication or memory bandwidth limits.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Monitor display refresh rates.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Screen rendering speed has no impact on numerical matrix multiplication or memory bandwidth limits.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Autoregressive generation requires reading every weight parameter sequentially for every token generated, making memory transfer speed the primary constraint.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">System memory bandwidth (the speed of transferring weight matrices from RAM to the processor).</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Autoregressive generation requires reading every weight parameter sequentially for every token generated, making memory transfer speed the primary constraint.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="25">
+          <div class="q-header">
+            <span class="q-number">Question 26</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">A contact center deploys an AI chatbot and measures operational success primarily through 'call handling time' and 'deflection rate' (queries resolved without reaching a human agent). What outcome does Goodhart's Law predict under this management framework?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider how human behavior and automated systems adapt when a convenience metric becomes a rigid performance target.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Optimizing for high deflection artificially hides call volume, often delaying necessary hiring decisions.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Deflection targets will force management to hire additional support staff.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Optimizing for high deflection artificially hides call volume, often delaying necessary hiring decisions.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Shortened handling times often degrade service quality when complex queries are cut short prematurely.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Customer satisfaction scores will rise automatically as handling times decrease.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Shortened handling times often degrade service quality when complex queries are cut short prematurely.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Goodhart's Law describes behavioral gaming of performance metrics, not hardware resource allocation.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The system will automatically lower hardware RAM consumption during peak hours.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Goodhart's Law describes behavioral gaming of performance metrics, not hardware resource allocation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="When a proxy metric like deflection becomes a target, it ceases to measure resolution; users who give up in frustration get recorded as successfully deflected.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The system and staff will optimize to shorten interactions and force disconnects, disguising customer abandonment as successful deflection.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">When a proxy metric like deflection becomes a target, it ceases to measure resolution; users who give up in frustration get recorded as successfully deflected.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="26">
+          <div class="q-header">
+            <span class="q-number">Question 27</span>
+            <span class="q-of">/ 27</span>
+          </div>
+          <div class="q-text">Under statutory data protection principles (such as India's DPDP Act 2023), why is deleting raw database tables after training an AI model insufficient to satisfy personal data erasure obligations?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about how model parameters store memorized text, mathematical embeddings, and statistical traces of personal records.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Auditing techniques can extract membership proof from trained parameters, demonstrating that personal data persists within the asset.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Membership inference techniques can verify whether a specific individual's record was used in the model's training set.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Auditing techniques can extract membership proof from trained parameters, demonstrating that personal data persists within the asset.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Privacy laws govern data minimization and erasure rights; they do not require public distribution of proprietary model weights.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Data protection statutes require all trained model parameters to be published in open-source repositories.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Privacy laws govern data minimization and erasure rights; they do not require public distribution of proprietary model weights.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Numerical embeddings represent mathematical representations of personal attributes, preserving identifiable personal data.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Facial, voice, or text embeddings derived from individuals remain personal data even when formatted as vector arrays.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Numerical embeddings represent mathematical representations of personal attributes, preserving identifiable personal data.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Parametric models store implicit copies of training sequences that can be extracted verbatim, meaning data remains retained within the model weights.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Large Language Models can memorize and output verbatim passages of their training text when prompted.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Parametric models store implicit copies of training sequences that can be extracted verbatim, meaning data remains retained within the model weights.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      </div>
+  <div class="results" id="results">
+    <h2>Quiz Complete!</h2>
+    <div class="score" id="score">0%</div>
+    <div class="score-text" id="score-text"></div>
+    <button class="restart-btn" onclick="restart()">Try Again</button>
+  </div>
+</div>
+<script>
+const quizData = [{"question":"In retail demand forecasting, relying on a single point estimate without a range attached creates a specific operational failure mode when overstocking and understocking carry asymmetric costs. What is the primary mechanism behind this failure?","hint":"Consider how collapsing uncertain outcomes into a single number affects decisions when mistakes in opposite directions carry unequal costs.","options":[{"label":"A","text":"A point estimate silently pushes decision-makers toward the mean action, which is optimal only when cost trade-offs are symmetrical.","isCorrect":true,"rationale":"Point estimates collapse uncertainty into an average value, driving decisions toward average actions that fail whenever overshooting and undershooting carry unequal financial penalties."},{"label":"B","text":"A point estimate prevents automated inventory management systems from executing scheduled batch processing.","isCorrect":false,"rationale":"Point estimates affect the decision logic of humans or software, not the system execution schedule of IT batch jobs."},{"label":"C","text":"A point estimate forces the model to overestimate demand for fast-moving items while underestimating slow-moving items.","isCorrect":false,"rationale":"Point estimates do not systematically skew predictions by product speed; rather, they conceal the asymmetric cost structure of decision-making."},{"label":"D","text":"A point estimate automatically adjusts safety stock levels upward to cover extreme tail events.","isCorrect":false,"rationale":"Point estimates provide no measure of dispersion or variance, meaning they cannot automatically calculate safety margins for tail events."}]},{"question":"A predictive model deployed to identify customers at risk of non-renewal achieves an accuracy score of 89%. Under what specific comparative condition does this model possess negative organizational value?","hint":"Think about what simple benchmark must always be shown in the same table to evaluate whether accuracy is actually impressive.","options":[{"label":"A","text":"When a naive baseline model evaluated on the exact same data, horizon, and aggregation achieves an accuracy of 94%.","isCorrect":true,"rationale":"A model that performs worse than a simple naive benchmark consumes resources while laundering inferior guesses into authoritative-looking numbers."},{"label":"B","text":"When the dataset relies on historical tabular records rather than real-time data streams.","isCorrect":false,"rationale":"Tabular batch data is standard for retention modeling; using non-streaming data does not make a model inherently negative in value."},{"label":"C","text":"When the false positive rate exceeds the false negative rate by more than five percentage points.","isCorrect":false,"rationale":"Imbalances between false positives and false negatives reflect threshold choices and cost ratios, not inherent negative value relative to a baseline."},{"label":"D","text":"When the maintenance budget for the model exceeds 10% of the software license cost.","isCorrect":false,"rationale":"Relative software licensing costs do not determine whether a model's underlying prediction adds or destroys operational value."}]},{"question":"What is the key operational distinction between template-matching extraction and model-based extraction in document processing pipelines?","hint":"Focus on how each approach handles a document layout it has never seen before.","options":[{"label":"A","text":"Template matching requires continuous GPU acceleration, whereas model-based extraction runs entirely on CPU rule engines.","isCorrect":false,"rationale":"Rule-based template matching is computationally lightweight, whereas model-based contextual extraction requires neural networks."},{"label":"B","text":"Template matching relies on fixed spatial rules for known layouts, whereas model-based extraction uses context to extract fields from unfamiliar layouts.","isCorrect":true,"rationale":"Template matching is brittle but highly reliable for static vendor layouts, while model-based extraction generalizes across new document structures at a higher compute cost."},{"label":"C","text":"Template matching extracts multi-page tables automatically, whereas model-based extraction is limited to single field inputs.","isCorrect":false,"rationale":"Template matching struggles with multi-page variations because fixed bounding boxes fail when tables cross page boundaries."},{"label":"D","text":"Template matching processes handwritten text effectively, whereas model-based extraction functions only on digital native PDFs.","isCorrect":false,"rationale":"Template matching performs poorly on handwritten text due to positional variance; handwriting recognition depends on optical character recognition models."}]},{"question":"An organization automates invoice processing where clean invoices (70% of total volume) consume 30% of human effort, while complex exceptions (30% of total volume) consume 70% of human effort. If straight-through processing automates 100% of the clean invoices, what is the net reduction in total processing effort?","hint":"Distinguish between the percentage of volume automated and the percentage of effort that volume actually required.","options":[{"label":"A","text":"30% reduction in overall effort.","isCorrect":true,"rationale":"Automating the clean 70% of volume only removes the 30% of effort that those easy cases required, leaving the concentrated 70% effort tail intact."},{"label":"B","text":"50% reduction in overall effort.","isCorrect":false,"rationale":"Net effort reduction depends directly on the effort distribution, not an average of volume and effort percentages."},{"label":"C","text":"70% reduction in overall effort.","isCorrect":false,"rationale":"Confusing volume percentage with effort percentage leads to overestimating savings; automating 70% of volume does not equal 70% effort reduction."},{"label":"D","text":"100% reduction in overall effort.","isCorrect":false,"rationale":"Exceptional cases requiring manual argument and correction remain completely un-automated."}]},{"question":"When modernizing public service delivery, administrators must select the appropriate technological tool for each task. Which of the following tasks are correctly paired with a deterministic Rule Engine or direct Lookup rather than a machine learning model?","hint":"Identify which tasks can be fully written down as unambiguous, exact mathematical logic or database queries.","options":[{"label":"A","text":"Checking whether an income certificate application was submitted prior to a fixed deadline.","isCorrect":true,"rationale":"Evaluating calendar cutoff dates involves clear conditional logic that can be expressed completely as an explicit rule."},{"label":"B","text":"Classifying free-text citizen grievances written with spelling variations into administrative departments.","isCorrect":false,"rationale":"Unstructured text classification involving linguistic ambiguity and varied phrasing requires probabilistic model-based pattern recognition."},{"label":"C","text":"Verifying an applicant's national identity number against a central registry.","isCorrect":true,"rationale":"Identity verification against a database is a precise lookup operation that yields exact, deterministic results without probabilistic inference."},{"label":"D","text":"Flagging subtle financial transaction anomalies based on complex historical patterns.","isCorrect":false,"rationale":"Contextual anomaly detection across multidimensional behavioral patterns requires probabilistic modeling rather than fixed rules."}]},{"question":"Why do algorithmic exclusion errors in public welfare schemes tend to persist undetected for years, whereas false positive fraud flags in commercial banking are quickly corrected?","hint":"Consider who appears in official complaint data and who is rendered invisible when access channels carry high costs.","options":[{"label":"A","text":"Welfare system algorithms operate deterministically, whereas banking fraud systems use generative language models.","isCorrect":false,"rationale":"The persistent exclusion issue stems from data visibility and reporting channels, not differences in model architectures."},{"label":"B","text":"Commercial banks are legally mandated to perform daily manual audits of all transaction flags, unlike welfare agencies.","isCorrect":false,"rationale":"Commercial banks rely heavily on automated flags; their errors surface because affected customers immediately contact support."},{"label":"C","text":"Wrongly excluded welfare beneficiaries disappear from official data because filing a grievance requires knowledge, time, and resources they lack.","isCorrect":true,"rationale":"System metrics count administrative successes and removed duplicates while remaining structurally blind to wrongly excluded people who cannot access complaint channels."},{"label":"D","text":"Welfare administration rules intentionally prioritize false positives over false negatives to maximize operational spending.","isCorrect":false,"rationale":"Welfare systems often drift toward exclusion because false matches are visible and penalized, whereas non-matches are silent."}]},{"question":"An organization attempts to eliminate bias from its recruitment model by removing caste, gender, and religion columns from the training database. Why does this 'fairness through unawareness' approach fail?","hint":"Reflect on how non-sensitive fields like location or education history correlate with demographic categories.","options":[{"label":"A","text":"Dropping sensitive fields automatically causes model accuracy to fall below the naive baseline.","isCorrect":false,"rationale":"Model predictive accuracy often remains unchanged or high precisely because the proxy variables retain the predictive information."},{"label":"B","text":"Machine learning algorithms automatically query external public registries to restore missing demographic columns.","isCorrect":false,"rationale":"Models process only the data matrices provided to them; they do not autonomously fetch outside demographic records."},{"label":"C","text":"Redundant features like pincode, school board, mother tongue, and home district act as proxies that reconstruct the protected attributes.","isCorrect":true,"rationale":"Sensitive demographic traits are deeply woven through non-sensitive fields; flexible models utilize these statistical correlations as effective proxies."},{"label":"D","text":"Removing columns breaks the mathematical matrix inversion required for decision tree gradient boosting.","isCorrect":false,"rationale":"Tree-based models handle missing or dropped columns easily without mathematical instability."}]},{"question":"A credit scoring model passes two respected fairness tests—'predictive parity' and 'equal opportunity'—across District A and District B. However, District B historically suffers from lower market access and drought, resulting in a lower baseline repayment rate. What is the operational consequence of deploying this model?","hint":"Consider what happens when a model strictly honors different underlying historical repayment rates across two regions.","options":[{"label":"A","text":"District B receives half the credit per capita compared to District A, reinforcing regional economic disparity under a certified 'fair' model.","isCorrect":true,"rationale":"Honoring base rates across unequal populations means a statistically fair model reproduces and perpetuates historical disadvantage."},{"label":"B","text":"District B's default rate will double because the fairness criteria force the bank to loosen credit standards in poorer regions.","isCorrect":false,"rationale":"The model maintains equal accuracy and true positive rates across both districts, so standard credit thresholds are maintained rather than lowered."},{"label":"C","text":"The system will trigger a randomized approval holdout to re-balance historical repayment figures across both regions.","isCorrect":false,"rationale":"Holdout groups must be deliberately designed and implemented by management; models do not deploy holdouts automatically."},{"label":"D","text":"The model will automatically equalize loan approval volumes across both districts to satisfy regulatory compliance.","isCorrect":false,"rationale":"Predictive parity and equal opportunity balance conditional probabilities, not raw approval counts across unequal base rates."}]},{"question":"Under the risk-tiered framework of the European Union's AI Act, how are applications designated as 'high-risk' governed?","hint":"Distinguish between prohibited uses, high-risk conditional uses, and simple transparency requirements.","options":[{"label":"A","text":"They are exempt from pre-deployment testing provided users are informed that they are interacting with software.","isCorrect":false,"rationale":"Transparency notifications apply to lower-risk categories; high-risk applications face extensive technical and operational requirements."},{"label":"B","text":"They are prohibited outright regardless of accuracy, consent, or administrative utility.","isCorrect":false,"rationale":"Outright prohibitions apply only to a narrow band of unacceptable uses that harm free society, not the broader high-risk tier."},{"label":"C","text":"They are governed exclusively through post-hoc civil litigation after harm has occurred.","isCorrect":false,"rationale":"The high-risk framework relies on ex-ante conditions imposed prior to deployment rather than purely retrospective remedies."},{"label":"D","text":"They are permitted subject to strict ex-ante conditions including data quality standards, human oversight, logging, and continuous monitoring.","isCorrect":true,"rationale":"High-risk AI uses are allowed under conditional compliance frameworks established before deployment to mitigate potential harms."}]},{"question":"Which of the following mechanisms represent real operational controls within an enterprise Responsible AI program?","hint":"Focus on unglamorous, concrete mechanisms that prevent rubber-stamping and track active operational deployment.","options":[{"label":"A","text":"Tracking doc-level edit rates in generative drafting tools to detect when human review degenerates into passive acceptance.","isCorrect":true,"rationale":"Monitoring modification rates provides an objective behavioral signal showing whether human reviewers are actively evaluating drafts."},{"label":"B","text":"Requiring every automated decision to be ratified by a executive steering committee prior to release.","isCorrect":false,"rationale":"Committee approvals for individual operational outputs create massive bottlenecks and fail to function at high decision volumes."},{"label":"C","text":"Sample-auditing human agreements with model recommendations as well as human overrides.","isCorrect":true,"rationale":"Auditing concurrences counters automation bias and rubber-stamping caused by asymmetric review incentives."},{"label":"D","text":"Maintaining a comprehensive inventory of all predictive tools attached to existing procurement and budget review cycles.","isCorrect":true,"rationale":"A system register tied to recurring financial controls ensures unapproved vendor features and default software updates are tracked."}]},{"question":"When evaluating the reversibility of an automated decision error, how must leaders measure the cost and burden of correcting that error?","hint":"Think about whose perspective matters when determining if a mistake can truly be undone without lasting damage.","options":[{"label":"A","text":"From the perspective of audit compliance, assessing whether the correction note was logged within thirty days.","isCorrect":false,"rationale":"Audit timelines measure administrative compliance rather than the actual reversibility of harm experienced by the citizen."},{"label":"B","text":"By measuring the computational runtime needed to re-index the training database and re-score the applicant.","isCorrect":false,"rationale":"Technical compute costs are trivial compared to the real-world impact on the affected party."},{"label":"C","text":"From the position of the affected individual, considering time lost, financial stress, and immediate personal consequences.","isCorrect":true,"rationale":"An error that is cheap for an institution to fix internally may be catastrophic and irreversible for the person experiencing it."},{"label":"D","text":"By calculating the staff hours required for customer support to update the database record.","isCorrect":false,"rationale":"Institutional processing convenience ignores the external, non-recoverable harm suffered by the individual during the delay."}]},{"question":"According to banking supervisory definitions (such as US guidance SR 11-7), what specifically constitutes 'model risk'?","hint":"Focus on the relationship between model decisions, mathematical design flaws, and improper usage contexts.","options":[{"label":"A","text":"The operational cost inflation caused by unexpected software license renewals.","isCorrect":false,"rationale":"Commercial software licensing terms are financial vendor management issues, not model risks."},{"label":"B","text":"The potential for adverse consequences from decisions based on incorrect or misused model outputs.","isCorrect":true,"rationale":"Model risk arises either from fundamental errors within the model design or from applying a sound model outside its intended warrant."},{"label":"C","text":"The risk that open-source code libraries are deprecated by software maintainers.","isCorrect":false,"rationale":"Code deprecation is an IT software maintenance risk, distinct from the decision risk posed by model outputs."},{"label":"D","text":"The risk of financial loss resulting from physical hardware failures, power outages, or cyberattacks.","isCorrect":false,"rationale":"Physical hardware and infrastructure failures fall under general operational risk rather than model risk."}]},{"question":"A municipal water utility reports a single aggregate 'non-revenue water' figure of 35%. Why is this single aggregate metric inadequate for operational diagnosis?","hint":"Consider the different causes behind unbilled water and whether a single pipe repair fixes illegal tapping or slow meters.","options":[{"label":"A","text":"It conflates physical pipe leakage, unbilled public standpost use, commercial theft, and meter under-registration, which all require different fixes.","isCorrect":true,"rationale":"A single aggregate number masks distinct operational failure modes—engineering, policy, enforcement, and procurement—preventing effective targeted intervention."},{"label":"B","text":"It measures water pressure variations rather than actual volumetric throughput across the grid.","isCorrect":false,"rationale":"Non-revenue water is a volumetric metric; its flaw lies in aggregating distinct loss types into one uninformative total."},{"label":"C","text":"It cannot be calculated accurately without deploying machine learning models at every consumer tap.","isCorrect":false,"rationale":"Separating non-revenue water requires segment boundary metering and policy tracking, not complex tap-level AI."},{"label":"D","text":"It fails to incorporate real-time weather data and seasonal reservoir evaporation rates.","isCorrect":false,"rationale":"Evaporation affects raw water availability, but non-revenue water measures distribution loss across network boundaries."}]},{"question":"A predictive model trained on historical student records indicates that receiving a state welfare scholarship is associated with a higher probability of dropping out of school. What explains this counterintuitive finding?","hint":"Recall how selective welfare targeting affects the historical baseline characteristics of the recipient group.","options":[{"label":"A","text":"The training dataset suffered from matrix inversion errors during gradient boosted tree optimization.","isCorrect":false,"rationale":"The result is a valid historical correlation in the data, not a software bug or optimization error."},{"label":"B","text":"The model was trained exclusively on rural districts while evaluated on urban school populations.","isCorrect":false,"rationale":"Even within a single population, targeting rules generate strong positive correlations between aid and baseline risk."},{"label":"C","text":"Scholarship payouts create a financial disincentive that encourages students to leave education for employment.","isCorrect":false,"rationale":"This misinterprets correlation as causation, ignoring the baseline demographic vulnerability of scholarship recipients."},{"label":"D","text":"The model absorbed the department's targeting rule, which selected the most economically vulnerable households with higher baseline dropout rates.","isCorrect":true,"rationale":"Predictive models detect correlations in historical data without distinguishing cause from effect; here, the model learned the department's targeting criteria."}]},{"question":"Why does standard lowest-price public procurement—designed for defined physical assets like bridges—fail when applied to AI model development?","hint":"Think about whether data quality and model accuracy can be truthfully known before inspecting a department's actual database.","options":[{"label":"A","text":"Bridges require fixed-scope contracts, whereas AI software procurement is legally required to use time-and-materials billing.","isCorrect":false,"rationale":"Procurement regulations do not mandate time-and-materials billing for software; the failure stems from upfront specification of data-dependent outputs."},{"label":"B","text":"Public procurement regulations forbid government agencies from deploying software built on open-source libraries.","isCorrect":false,"rationale":"Open-source software is widely permitted; the core structural failure is evaluating models as fixed physical deliverables."},{"label":"C","text":"It demands fixed upfront performance targets before seeing data, selecting for the most optimistic promises and thinnest teams.","isCorrect":true,"rationale":"Data quality cannot be known prior to inspection; fixed-spec tenders reward unrealistic accuracy claims over honest exploratory assessment."},{"label":"D","text":"Vendor contracts for software development must be classified as research grants rather than commercial procurements.","isCorrect":false,"rationale":"AI models are regularly procured as commercial items, but traditional asset specifications match poorly with uncertain data quality."}]},{"question":"What structural risk differentiates a system that continuously updates its weights from live data streams compared to one performing real-time inference on an offline-trained model?","hint":"Consider who controls the input data when a model updates its learned weights directly from live user traffic.","options":[{"label":"A","text":"Real-time inference models are structurally incapable of processing unstructured inputs like text or images.","isCorrect":false,"rationale":"Offline-trained models process unstructured inputs in real-time inference regularly across industrial settings."},{"label":"B","text":"Continuous learning models require higher GPU memory bandwidth during inference than offline-trained models.","isCorrect":false,"rationale":"Inference compute requirements depend on model architecture and parameter count, not whether training occurs online or offline."},{"label":"C","text":"Continuous learning models can be manipulated by malicious input streams and drift without clear versioning or sign-off points.","isCorrect":true,"rationale":"Live updating exposes the model to adversarial training and continuous drift, leaving no fixed model version to audit or defend."},{"label":"D","text":"Real-time inference models automatically violate local data residence regulations under statutory privacy laws.","isCorrect":false,"rationale":"Data residence depends on server hosting location, not whether model inference is offline or online."}]},{"question":"An industrial plant deploys a predictive maintenance model on heavy machinery. Over two years, unplanned breakdowns drop to near zero, but spare parts consumption and maintenance expenditure rise. Why does this project encounter internal political fragility?","hint":"Reflect on what happens to the proof of a breakdown when maintenance successfully prevents that breakdown from happening.","options":[{"label":"A","text":"The model's underlying physical equations lose mathematical stability after two years of operation.","isCorrect":false,"rationale":"Predictive maintenance relies on stable physical physics (vibration, heat); the model's accuracy does not degrade due to mathematical instability."},{"label":"B","text":"Engineers lose trust in the system because false positive alerts increase exponentially over time.","isCorrect":false,"rationale":"The fragility is political and financial during budget meetings, not a result of exponential false positive escalation."},{"label":"C","text":"Successful interventions eliminate visible evidence of prevented failures, making the system appear overly cautious and expensive.","isCorrect":true,"rationale":"The prevention paradox dictates that acting on early flags prevents catastrophic failures from occurring, destroying the data that would prove the intervention was necessary."},{"label":"D","text":"The model requires continuous retraining using simulated test rig data that consumes the operational budget.","isCorrect":false,"rationale":"Model execution costs are minor compared to the budget scrutiny driven by rising visible parts and labor costs."}]},{"question":"Why do Large Language Models fail quietly and convincingly when drafting legal affidavits or technical summaries?","hint":"Think about what next-token prediction is optimizing for, and whether prose style correlates with truth.","options":[{"label":"A","text":"Fluency and accuracy are produced by the same next-token prediction mechanism, so well-crafted prose provides no signal of factual truth.","isCorrect":true,"rationale":"Language models optimize for linguistic probability rather than factual truth; fluently structured sentences can be completely fabricated."},{"label":"B","text":"Context windows automatically erase numeric values to prevent unintended leaks of confidential records.","isCorrect":false,"rationale":"Context windows retain text up to token limits; they do not systematically target or filter out numbers."},{"label":"C","text":"Generative models automatically shift to low-precision quantization whenever domain-specific legal terminology is detected.","isCorrect":false,"rationale":"Quantization levels are fixed runtime settings and do not dynamically alter based on input vocabulary."},{"label":"D","text":"The software is programmed to insert dummy citations whenever user prompts lack explicitly specified source bounds.","isCorrect":false,"rationale":"Fabricated citations emerge naturally from statistical word association, not from programmed backup rules."}]},{"question":"What is the primary operational cause of widespread 'shadow AI' usage (staff using unsanctioned external tools) inside an organization?","hint":"Consider the difference in user experience and accessibility between consumer tools and official IT-approved enterprise software.","options":[{"label":"A","text":"Commercial enterprise AI contracts restrict access to employees with less than five years of tenure.","isCorrect":false,"rationale":"Access limitations stem from internal provision gaps rather than vendor tenure constraints."},{"label":"B","text":"Employees actively intend to violate privacy policies to hide low personal productivity metrics.","isCorrect":false,"rationale":"Shadow AI is driven by convenience and utility in completing heavy workloads, not malice or intentional policy evasion."},{"label":"C","text":"Enterprise IT departments intentionally open network ports to reduce local desktop hardware processing loads.","isCorrect":false,"rationale":"Shadow AI occurs despite IT security restrictions, not because IT intentionally opens ports to offload desktop compute."},{"label":"D","text":"External tools are superior, immediately available, and free, revealing a gap between official IT provision and actual work demands.","isCorrect":true,"rationale":"Shadow AI thrives when official institutional tools are slower, clunkier, or less capable than consumer tools needed to complete daily tasks."}]},{"question":"Why do AI initiatives frequently fail to deliver measurable operational value despite successful technical pilots conducted by technology teams?","hint":"Look for organizational, budgetary, and authority mismatches between technology procurement and business execution.","options":[{"label":"A","text":"The IT sponsor lacks authority to alter operational workflows, underwriting rules, or staff performance incentives.","isCorrect":true,"rationale":"Realizing value requires changing operational business processes, which technology leaders rarely have authority to mandate."},{"label":"B","text":"The organization adds the automated model as an extra approval layer in front of an unchanged legacy process.","isCorrect":true,"rationale":"Failing to remove redundant manual reviews increases total process cost and runtime while claiming efficiency gains."},{"label":"C","text":"Project budgets fund software licenses while leaving process redesign, data cleaning, and staff retraining unfunded.","isCorrect":true,"rationale":"Focusing expenditure on software licenses leaves the expensive human and operational elements required for transformation starved of resources."},{"label":"D","text":"Standard machine learning algorithms cannot process tabular transaction databases.","isCorrect":false,"rationale":"Tabular transaction processing is mature and forms the core capability of business analytics tools."}]},{"question":"A card fraud detection model evaluates 10,000,000 daily transactions where actual fraud occurs in 1 out of 10,000 cases (1,000 true frauds). The system catches 90% of real frauds (900 true positives) with a 1% false positive rate on legitimate transactions. Approximately how many false positive alerts does it generate daily?","hint":"Calculate 1% of the clean, non-fraudulent transaction volume (nearly 10 million items).","options":[{"label":"A","text":"Fewer than 100 false positive alerts.","isCorrect":false,"rationale":"This miscalculates the impact of a 1% error rate applied across millions of non-fraudulent events."},{"label":"B","text":"Exactly 1,000 false positive alerts.","isCorrect":false,"rationale":"This confuses the number of true fraud cases with the false positive rate applied to the massive volume of clean transactions."},{"label":"C","text":"Around 10,000 false positive alerts.","isCorrect":false,"rationale":"10,000 corresponds to 0.1% of total transactions, miscalculating the 1% rate on clean volume."},{"label":"D","text":"Roughly 100,000 false positive alerts.","isCorrect":true,"rationale":"1% of the 9,999,000 legitimate transactions equals roughly 100,000 false alarms, outnumbering true fraud catches by over 100 to 1."}]},{"question":"How does Retrieval-Augmented Generation (RAG) reduce hallucination in Large Language Model outputs for institutional tasks?","hint":"Consider the difference between taking an open-book exam with source pages provided versus taking a closed-book memory test.","options":[{"label":"A","text":"It fetches relevant passages from an authoritative corpus at query time and inserts them into the prompt, shifting the task from memory recall to comprehension.","isCorrect":true,"rationale":"RAG supplies grounded context within the prompt dynamically, allowing the model to perform reading comprehension over provided facts rather than relying on parametric memory."},{"label":"B","text":"It restricts model output tokens to a fixed dictionary derived from local administrative circulars.","isCorrect":false,"rationale":"Token decoders remain open to standard vocabulary; RAG bounds generated facts by providing grounding source passages."},{"label":"C","text":"It continuously updates the model's neural network weights using real-time fine-tuning on incoming files.","isCorrect":false,"rationale":"RAG modifies prompt context dynamically; it does not alter or re-train internal model parameters during inference."},{"label":"D","text":"It routes search queries through a rule engine that bypasses the generative model whenever documents contain tables.","isCorrect":false,"rationale":"RAG passes retrieved text and structured content into the language model prompt rather than bypassing generation."}]},{"question":"Which of the following statements describe effective chunking strategies when indexing administrative documents for a RAG vector database?","hint":"Evaluate how semantic dilution, document structure, and source citations impact retrieval quality.","options":[{"label":"A","text":"Preserving document metadata (file name, clause number, page) with each chunk enables downstream verification against official sources.","isCorrect":true,"rationale":"Metadata linkage ensures that retrieved content can be immediately verified against the original legal or administrative document by human reviewers."},{"label":"B","text":"Standard 1000-character splitting with 200-character overlap eliminates the need to inspect raw document extraction quality.","isCorrect":false,"rationale":"Fixed character splitting is an arbitrary default that frequently breaks clauses, tables, and sentences across awkward boundaries."},{"label":"C","text":"Creating excessively large chunks dilutes specific semantic vectors, causing targeted queries to rank poorly.","isCorrect":true,"rationale":"A large chunk covering multiple unrelated topics averages vector directions, reducing similarity scores for specific queries."},{"label":"D","text":"Splitting text along structural boundaries (such as numbered clauses or FAQ items) preserves semantic coherence better than fixed character counts.","isCorrect":true,"rationale":"Aligning chunk boundaries with natural document sections ensures discrete administrative ideas remain complete within single retrieved passages."}]},{"question":"A multi-agent system processes administrative files through six sequential model-driven stages. If each stage performs with an independent accuracy of 90% ($0.90$), what is the overall reliability of the six-stage chain?","hint":"Multiply the single-stage accuracy rate ($0.90$) across six sequential steps.","options":[{"label":"A","text":"Exactly 90% overall accuracy.","isCorrect":false,"rationale":"Overall accuracy does not equal single-step accuracy because errors compound at each stage of the sequence."},{"label":"B","text":"Approximately 81% overall accuracy.","isCorrect":false,"rationale":"81% represents $0.90^2$, which accounts for only two steps in the sequence rather than six."},{"label":"C","text":"Approximately 53% overall accuracy.","isCorrect":true,"rationale":"Chain reliability multiplies across independent steps ($0.90^6 \\approx 0.531$), turning high individual step accuracy into a coin toss over long sequences."},{"label":"D","text":"Approximately 74% overall accuracy.","isCorrect":false,"rationale":"74% represents $0.95^6$, corresponding to a higher single-step accuracy of 95%."}]},{"question":"When running Large Language Models locally on standard enterprise desktop hardware, what is typically the primary hardware bottleneck governing token generation speed?","hint":"Identify the hardware component responsible for moving billions of weight numbers to the chip for every single word output.","options":[{"label":"A","text":"Available solid-state drive (SSD) storage capacity.","isCorrect":false,"rationale":"Disk storage dictates how many models can be stored offline, not how fast active parameters are transferred during live text generation."},{"label":"B","text":"Local network download speed.","isCorrect":false,"rationale":"Local models execute entirely on local hardware memory and compute, making network bandwidth irrelevant during generation."},{"label":"C","text":"Monitor display refresh rates.","isCorrect":false,"rationale":"Screen rendering speed has no impact on numerical matrix multiplication or memory bandwidth limits."},{"label":"D","text":"System memory bandwidth (the speed of transferring weight matrices from RAM to the processor).","isCorrect":true,"rationale":"Autoregressive generation requires reading every weight parameter sequentially for every token generated, making memory transfer speed the primary constraint."}]},{"question":"A contact center deploys an AI chatbot and measures operational success primarily through 'call handling time' and 'deflection rate' (queries resolved without reaching a human agent). What outcome does Goodhart's Law predict under this management framework?","hint":"Consider how human behavior and automated systems adapt when a convenience metric becomes a rigid performance target.","options":[{"label":"A","text":"Deflection targets will force management to hire additional support staff.","isCorrect":false,"rationale":"Optimizing for high deflection artificially hides call volume, often delaying necessary hiring decisions."},{"label":"B","text":"Customer satisfaction scores will rise automatically as handling times decrease.","isCorrect":false,"rationale":"Shortened handling times often degrade service quality when complex queries are cut short prematurely."},{"label":"C","text":"The system will automatically lower hardware RAM consumption during peak hours.","isCorrect":false,"rationale":"Goodhart's Law describes behavioral gaming of performance metrics, not hardware resource allocation."},{"label":"D","text":"The system and staff will optimize to shorten interactions and force disconnects, disguising customer abandonment as successful deflection.","isCorrect":true,"rationale":"When a proxy metric like deflection becomes a target, it ceases to measure resolution; users who give up in frustration get recorded as successfully deflected."}]},{"question":"Under statutory data protection principles (such as India's DPDP Act 2023), why is deleting raw database tables after training an AI model insufficient to satisfy personal data erasure obligations?","hint":"Think about how model parameters store memorized text, mathematical embeddings, and statistical traces of personal records.","options":[{"label":"A","text":"Membership inference techniques can verify whether a specific individual's record was used in the model's training set.","isCorrect":true,"rationale":"Auditing techniques can extract membership proof from trained parameters, demonstrating that personal data persists within the asset."},{"label":"B","text":"Data protection statutes require all trained model parameters to be published in open-source repositories.","isCorrect":false,"rationale":"Privacy laws govern data minimization and erasure rights; they do not require public distribution of proprietary model weights."},{"label":"C","text":"Facial, voice, or text embeddings derived from individuals remain personal data even when formatted as vector arrays.","isCorrect":true,"rationale":"Numerical embeddings represent mathematical representations of personal attributes, preserving identifiable personal data."},{"label":"D","text":"Large Language Models can memorize and output verbatim passages of their training text when prompted.","isCorrect":true,"rationale":"Parametric models store implicit copies of training sequences that can be extracted verbatim, meaning data remains retained within the model weights."}]}];
+const tr = {"correct":"Correct!","incorrect":"Incorrect","next":"Next Question →","seeResults":"See Results","complete":"Quiz Complete!","scoreText":"You got {correct} out of {total} correct","tryAgain":"Try Again","rightAnswer":"Right answer","notQuite":"Not quite"};
+let currentQ = 0, correctCount = 0, answered = false;
+
+function init() {
+  document.querySelectorAll('.question').forEach((q, i) => q.classList.toggle('active', i === 0));
+  updateProgress();
+  document.querySelectorAll('.option').forEach(opt => opt.addEventListener('click', () => selectOption(opt)));
+  document.querySelectorAll('.next-btn').forEach(btn => btn.addEventListener('click', nextQuestion));
+}
+
+function selectOption(opt) {
+  if (answered) return;
+  answered = true;
+  const q = opt.closest('.question');
+  const options = q.querySelectorAll('.option');
+  const nextBtn = q.querySelector('.next-btn');
+  const isCorrect = opt.dataset.correct === 'true';
+  
+  // Mark all options as disabled
+  options.forEach(o => o.classList.add('disabled'));
+  
+  // Style selected option
+  opt.classList.add('selected', isCorrect ? 'correct' : 'incorrect');
+  
+  // Show correct answer if wrong
+  if (!isCorrect) {
+    const correctOpt = [...options].find(o => o.dataset.correct === 'true');
+    if (correctOpt) correctOpt.classList.add('show-correct');
+  }
+  
+  if (isCorrect) correctCount++;
+  
+  // Show feedback for ALL options that have rationale
+  options.forEach(o => {
+    const wrapper = o.closest('.option-wrapper');
+    const feedback = wrapper.querySelector('.option-feedback');
+    const rationale = o.dataset.rationale;
+    const isThisCorrect = o.dataset.correct === 'true';
+    
+    if (rationale && rationale.trim()) {
+      feedback.classList.remove('hidden');
+      feedback.classList.add(isThisCorrect ? 'correct-feedback' : 'incorrect-feedback');
+      
+      const statusEl = feedback.querySelector('.feedback-status');
+      statusEl.className = 'feedback-status ' + (isThisCorrect ? 'correct' : 'incorrect');
+      statusEl.innerHTML = isThisCorrect 
+        ? '✓ ' + tr.rightAnswer
+        : '✗ ' + tr.notQuite;
+    }
+  });
+  
+  nextBtn.classList.remove('hidden');
+  if (currentQ === quizData.length - 1) nextBtn.textContent = tr.seeResults;
+}
+
+function nextQuestion() {
+  answered = false;
+  currentQ++;
+  if (currentQ >= quizData.length) { showResults(); return; }
+  document.querySelectorAll('.question').forEach((q, i) => q.classList.toggle('active', i === currentQ));
+  updateProgress();
+}
+
+function updateProgress() {
+  document.querySelector('.progress-fill').style.width = (currentQ / quizData.length * 100) + '%';
+}
+
+function showResults() {
+  document.querySelectorAll('.question').forEach(q => q.classList.remove('active'));
+  document.getElementById('results').classList.add('active');
+  const pct = Math.round((correctCount / quizData.length) * 100);
+  document.getElementById('score').textContent = pct + '%';
+  document.getElementById('score-text').textContent = tr.scoreText.replace('{correct}', correctCount).replace('{total}', quizData.length);
+  document.querySelector('.progress-fill').style.width = '100%';
+}
+
+function restart() {
+  currentQ = 0; correctCount = 0; answered = false;
+  document.getElementById('results').classList.remove('active');
+  document.querySelectorAll('.question').forEach((q, i) => {
+    q.classList.toggle('active', i === 0);
+    q.querySelectorAll('.option').forEach(o => o.classList.remove('selected', 'correct', 'incorrect', 'disabled', 'show-correct'));
+    q.querySelectorAll('.option-feedback').forEach(f => {
+      f.classList.add('hidden');
+      f.classList.remove('correct-feedback', 'incorrect-feedback');
+    });
+    const btn = q.querySelector('.next-btn');
+    btn.classList.add('hidden');
+    btn.textContent = tr.next;
+  });
+  updateProgress();
+}
+
+init();
+</script>
+</body>
+</html>

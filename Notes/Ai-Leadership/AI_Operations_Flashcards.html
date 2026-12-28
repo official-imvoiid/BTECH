@@ -1,0 +1,237 @@
+<title>AI Operations Flashcards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+/* Layout: one centred study column, thumb-reach controls at the bottom, a tall flip card as the focus. */
+:root {
+  --bg: #f3f4f1;
+  --surface: #ffffff;
+  --surface-2: #e9ece6;
+  --fg: #1c2420;
+  --muted: #5d6a63;
+  --line: #d5dad2;
+  --accent: #1f6b57;
+  --accent-fg: #ffffff;
+  --answer-bg: #1f3a33;
+  --answer-fg: #eef4f0;
+  --answer-muted: #a9c2b6;
+  --review: #b4570f;
+  --review-bg: #fbe9d8;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131815; --surface: #1c2420; --surface-2: #252f2a; --fg: #e8eee9; --muted: #9aa9a0;
+    --line: #33403a; --accent: #5fc4a3; --accent-fg: #0d1a15; --answer-bg: #0c2a22; --answer-fg: #e8f3ed;
+    --answer-muted: #8fb5a5; --review: #f0a15e; --review-bg: #3a2a1a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131815; --surface: #1c2420; --surface-2: #252f2a; --fg: #e8eee9; --muted: #9aa9a0;
+  --line: #33403a; --accent: #5fc4a3; --accent-fg: #0d1a15; --answer-bg: #0c2a22; --answer-fg: #e8f3ed;
+  --answer-muted: #8fb5a5; --review: #f0a15e; --review-bg: #3a2a1a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.5;
+  padding-block: 14px 20px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 40px); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+.stats { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -6px; }
+.stats b { color: var(--fg); font-weight: 600; }
+
+.stage { flex: 1; display: flex; perspective: 1400px; min-height: 340px; }
+.card {
+  flex: 1; display: grid; position: relative; cursor: pointer; border-radius: 14px;
+  transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.3,.7,.2,1);
+  touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.card.flipped { transform: rotateY(180deg); }
+.face {
+  grid-area: 1 / 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 18px;
+  border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; min-width: 0;
+}
+.front { background: var(--surface); border: 1px solid var(--line); }
+.back { background: var(--answer-bg); color: var(--answer-fg); transform: rotateY(180deg); }
+.tag { display: flex; justify-content: space-between; font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.back .tag { color: var(--answer-muted); }
+.pill { background: var(--review-bg); color: var(--review); padding: 1px 8px; border-radius: 999px; letter-spacing: 0.04em; }
+.text { flex: 1; display: flex; align-items: center; font-family: var(--font-display); font-size: 1.32rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.back .text { font-size: 1.15rem; }
+.hint { font-size: 0.78rem; color: var(--muted); text-align: center; }
+.back .hint { color: var(--answer-muted); }
+
+.rate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+button {
+  font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--fg); padding: 12px 14px; min-height: 48px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.4; cursor: default; }
+.got { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.again { color: var(--review); border-color: var(--review); background: transparent; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tools button { min-height: 40px; padding: 8px 12px; font-size: 0.85rem; font-weight: 500; }
+.tools button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); color: var(--accent); }
+.empty { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 30px 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.empty h2 { font-family: var(--font-display); color: var(--fg); margin: 0; font-size: 1.25rem; }
+@media (prefers-reduced-motion: reduce) { .card, .progress > i { transition: none; } }
+</style>
+
+<div class="app">
+  <header>
+    <h1>AI in Operations</h1>
+    <span class="count" id="count" aria-live="polite"></span>
+  </header>
+  <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  <div class="stats"><span><b id="nKnown">0</b> known</span><span><b id="nReview">0</b> to review</span><span><b id="nLeft">0</b> unseen</span></div>
+
+  <div class="stage" id="stage">
+    <div class="card" id="card" role="button" tabindex="0" aria-label="Flashcard. Press to flip.">
+      <div class="face front">
+        <div class="tag"><span id="num"></span><span class="pill" id="pill" hidden>Review</span></div>
+        <div class="text" id="q"></div>
+        <div class="hint">Tap to see the answer · swipe for next</div>
+      </div>
+      <div class="face back">
+        <div class="tag"><span>Answer</span></div>
+        <div class="text" id="a"></div>
+        <div class="hint">Tap to flip back</div>
+      </div>
+    </div>
+  </div>
+  <div class="empty" id="empty">
+    <h2 id="emptyTitle">Nothing to review</h2>
+    <div id="emptyText">Cards you mark "Review again" will collect here.</div>
+    <button id="showAll" type="button">Back to all cards</button>
+  </div>
+
+  <div class="rate" id="rate">
+    <button class="again" id="again" type="button">Review again</button>
+    <button class="got" id="got" type="button">Got it</button>
+  </div>
+  <div class="nav" id="nav">
+    <button id="prev" type="button" aria-label="Previous card">← Prev</button>
+    <span></span>
+    <button id="next" type="button" aria-label="Next card">Next →</button>
+  </div>
+  <div class="tools">
+    <button id="shuffle" type="button">Shuffle</button>
+    <button id="onlyReview" type="button" aria-pressed="false">Only review</button>
+    <button id="reset" type="button">Reset progress</button>
+  </div>
+</div>
+
+<script>
+const CARDS = [{"q": "Why does filling a missing data field, such as a blank income field on a loan application, with the column average destroy predictive value?", "a": "Missingness itself is often a highly predictive signal. Replacing missing values with an average erases the signal of why the applicant chose to leave the field blank."}, {"q": "Why does evaluating an operational decision support model using a single point estimate produce bad decisions when outcome costs are lopsided?", "a": "A point estimate pushes the user toward the average action, which fails whenever overshooting and undershooting carry asymmetric costs."}, {"q": "How does training a inventory model on historical sales data lead to under-forecasting demand for popular products?", "a": "Sales tables record completed transactions rather than true demand. When a style stocks out early, unrecorded missing demand causes the model to under-forecast the item."}, {"q": "In algorithmic credit scoring, why does training a model exclusively on previously approved applicants create self-reinforcing policy bias?", "a": "The model has no outcome data for declined applicants, so its low predictions for that group merely reflect and reinforce past approval rules disguised as empirical data."}, {"q": "What is the primary operational purpose of a randomized approval holdout in automated lending?", "a": "It deliberately approves a small percentage of normally declined applicants to collect unbiased repayment data on unobserved applicant groups."}, {"q": "Why is a predictive model that fails to outperform a naive baseline considered to have negative organizational value rather than zero value?", "a": "Beyond software fees and analyst labor, it launders an unreliable guess into an authoritative-looking number that is difficult for decision-makers to challenge."}, {"q": "What is the fundamental difference in document accessibility between a native PDF and a scanned PDF?", "a": "A native PDF already contains embedded digital text, whereas a scanned PDF is purely an image file that requires optical character recognition (OCR) to extract text."}, {"q": "How do template matching and model-based document extraction differ in handling unfamiliar document layouts?", "a": "Template matching relies on static coordinate boxes and fails on new layouts, whereas model-based extraction uses surrounding context to identify fields across novel layouts."}, {"q": "Why does automating the easy, clean 70% of invoice processing fail to yield 70% labor cost savings?", "a": "Clean cases account for a small fraction of human effort. Automating easy tasks leaves behind a concentrated tail of complex exceptions that consume most operational hours."}, {"q": "What is the correct three-step sequence for optimizing a flawed operational workflow prior to technology deployment?", "a": "First eliminate unnecessary steps, simplify whatever remains, and only then automate the surviving tasks."}, {"q": "Why are histograms preferred over simple averages when analyzing operational performance metrics like delivery times?", "a": "Averages mask underlying distributions, hiding severe operational failures (such as a bimodal split with two distinct failure clusters) behind a single normal-looking figure."}, {"q": "In data visualization, why are small multiples visually superior to single charts containing dozens of overlapping multi-colored trend lines?", "a": "Small multiples place identical axes in a clean grid, allowing instant visual comparison of shape and position without forcing users to decode tangled colored lines."}, {"q": "What functional requirement distinguishes an actionable system alert from a passive notification?", "a": "An actionable alert explicitly identifies a named human owner and specifies a concrete required operational response."}, {"q": "What primary trade-off occurs when loosening the trigger threshold of an operational monitoring alert?", "a": "Loosening the threshold increases recall (catching more genuine issues) but decreases precision (generating a higher volume of false alarms)."}, {"q": "In predictive maintenance, why do successful model interventions erase the empirical evidence needed to verify model accuracy?", "a": "Servicing an asset before it breaks prevents the failure from occurring, destroying the observable data needed to prove whether the breakdown prediction was correct."}, {"q": "Why do false positive errors in public welfare targeting cause far graver harm than false positive errors in commercial fraud detection?", "a": "A commercial false positive causes minor customer phone verification, whereas a welfare false positive denies vulnerable families access to essential survival benefits."}, {"q": "Why are exclusion errors in government benefit delivery rarely visible on internal administrative dashboards?", "a": "Wrongly excluded individuals rarely appear in complaint logs because filing grievances requires system awareness, digital access, and dedicated time."}, {"q": "What is the structural difference between digitisation and digitalisation?", "a": "Digitisation converts analogue paper into digital pixels or bytes, whereas digitalisation transforms business operations and workflows using structured digital data."}, {"q": "What rule determines whether an administrative task requires a deterministic rule engine versus a probabilistic machine learning model?", "a": "If the business logic and all exceptions can be explicitly written down, use a rule engine; if the task requires interpreting ambiguous unstructured patterns, use a model."}, {"q": "How can fully automating rigid eligibility rules in public administration increase systemic operational risk?", "a": "It executes flawed rules at machine speed across thousands of citizens while removing front-line human discretion, which previously acted as a practical safety valve."}, {"q": "Why do adaptive traffic signal control systems fail to relieve congestion during peak traffic saturation?", "a": "Peak saturation is a road capacity constraint, not a signal timing problem; optimization algorithms merely decide which junction approach line is forced to wait."}, {"q": "What four distinct operational factors make up non-revenue water in urban infrastructure?", "a": "Physical pipe leakage, authorized unbilled usage (e.g., firefighting), commercial theft via illegal connections, and meter under-registration due to aging hardware."}, {"q": "What are the four components used to calculate disaster risk in predictive modeling?", "a": "Hazard (physical event probability), Forecast (hazard probability given observations), Exposure (people/assets in path), and Vulnerability (absorptive and recovery capacity)."}, {"q": "Why can historical crime maps produce misleading predictive resource allocations when used by law enforcement?", "a": "Low recorded crime often indicates a lack of public reporting trust rather than actual safety, causing algorithms to divert police away from vulnerable, under-reported areas."}, {"q": "Why does raising early warning system thresholds to avoid false alarms degrade long-term system effectiveness?", "a": "Warning systems are intentionally tuned to over-warn due to asymmetric costs; raising thresholds converts an active warning tool into a delayed record-keeper."}, {"q": "Why can training a predictive model on historical scholarship data yield the misleading finding that scholarships increase dropout rates?", "a": "The historical data reflects past targeting policies that awarded scholarships to the most economically precarious students, who face higher baseline dropout risks."}, {"q": "Why does fixed-specification public procurement fail when applied to software driven by machine learning models?", "a": "Model accuracy cannot be specified prior to inspecting raw data quality, penalizing realistic vendors and selecting for over-optimistic accuracy promises."}, {"q": "What is the primary cause of the pilot paradox in enterprise technology rollouts?", "a": "Pilots depend on unscalable subsidies—such as handpicked clean data, volunteer staff, embedded vendor support, and small caseloads—that evaporate during full rollout."}, {"q": "Why does removing sensitive attributes like race or caste (\"fairness through unawareness\") fail to prevent algorithmic discrimination?", "a": "Models easily reconstruct protected attributes using remaining correlated proxy features, such as pincode, educational institution, home district, or native language."}, {"q": "How can an automated model satisfy both predictive parity and equal opportunity tests while still perpetuating historical regional inequality?", "a": "If underlying historical base rates differ across regions due to unequal infrastructure, applying a single calibrated threshold preserves historical wealth gaps indefinitely."}, {"q": "What defines a risk-tiered approach to regulatory oversight in AI governance framework design?", "a": "It categorizes applications by context and severity of impact—prohibiting high-harm uses outright, mandating strict controls for high-risk tools, and imposing minimal rules on low-risk software."}, {"q": "Why is a low public dispute rate on automated fines an unreliable measure of system accuracy?", "a": "Contesting a fine often costs citizens more in lost daily wages and travel than paying the penalty, causing people to absorb false fines silently."}, {"q": "What distinguishes an organizational policy principle from an operational governance control?", "a": "A principle states an organizational commitment or goal, whereas a control specifies a concrete actor, action, evidence requirement, and enforcement trigger."}, {"q": "Why do human oversight loops in automated decision workflows frequently decay into rubber-stamping?", "a": "Reviewers face asymmetric risks: approving a model prediction is fast and safe, while overriding it requires written justification and creates personal liability if wrong."}, {"q": "From whose perspective must decision reversibility be measured when evaluating risk in automated systems?", "a": "Reversibility must be evaluated strictly from the perspective of the affected individual, accounting for elapsed time, financial loss, and personal disruption."}, {"q": "What is the structural difference between explaining a machine learning model and justifying an organizational decision?", "a": "Explaining a model details how features mathematically shifted an output; justifying a decision argues why that specific outcome was legitimate under organizational policy."}, {"q": "What operational challenge emerges when routine drudgery is automated out of professional roles?", "a": "The remaining workload becomes denser with complex exceptions, difficult edge cases, and high-stress interactions, increasing overall cognitive fatigue."}, {"q": "What is an accountability sink in automated organizational workflows?", "a": "A scenario where human decision-makers diffuse responsibility onto an automated tool, leaving no individual answerable for erroneous outcomes."}, {"q": "In organizational management, how does an technology strategy differ from an operational policy?", "a": "A strategy makes choices about where to allocate scarce resources and priorities, whereas a policy sets rules and constraints governing permissible conduct."}, {"q": "Why should governance controls be embedded directly into existing organizational procurement and code release paths?", "a": "Parallel governance processes create additional forms that busy staff bypass; hanging controls on mandatory existing paths enforces compliance seamlessly."}, {"q": "What is the core distinction between model risk and operational risk in banking risk frameworks?", "a": "Operational risk stems from human, process, or system failures, whereas model risk arises specifically from decisions based on incorrect or misused model outputs."}, {"q": "What two conditions are required for effective challenge during model validation reviews?", "a": "Validators must maintain organizational independence from the build team, and hold real authority to block live deployment despite business launch deadlines."}, {"q": "How does Goodhart's Law manifest when operational dashboard metrics are converted into performance targets?", "a": "When a metric becomes a target, staff optimize for the indicator itself (e.g., closing tickets quickly) rather than the underlying objective (e.g., resolving issues)."}, {"q": "What are the two structural mechanisms that cause model performance to decay over time?", "a": "Input drift (changes in the underlying distribution of incoming features) and concept drift (changes in the true relationship between features and target outcomes)."}, {"q": "Why is algorithmic consistency in automated credit scoring more dangerous than individual evaluator error?", "a": "An evaluator's inconsistency creates isolated errors, whereas a model's consistency systematically excludes entire demographics across millions of applications."}, {"q": "What primary mechanism powers generative text creation in large language models?", "a": "The model sequentially predicts the single most probable next token given the prompt context and previously generated text."}, {"q": "Why is linguistic fluency an uninformative indicator of factual accuracy in generative AI outputs?", "a": "Fluency and accuracy are produced by the exact same next-token sampling mechanism; a model generates confident prose regardless of factual truth."}, {"q": "How does cheap document generation destroy traditional organizational signals of effort and quality?", "a": "Lengthy, polished reports no longer indicate human dedication or thorough research, eliminating document volume as a reliable proxy for work quality."}, {"q": "What is the primary operational risk when professionals use generative AI co-pilots under time pressure?", "a": "Under deadline pressure, fluent drafts feel complete and attract less scrutiny, quietly shifting the human from an active supervisor into a passive rubber-stamp."}, {"q": "Why is asking a generative model if it is certain of its previous answer ineffective for verification?", "a": "Expressions of certainty are sampled by the exact same next-token process, generating text that sounds confident rather than performing factual verification."}, {"q": "Why do general purpose technology deployments show significant adoption delays before productivity gains materialize?", "a": "Realizing value requires redesigning business processes, retraining staff, and updating management incentives, which takes years longer than installing software."}, {"q": "What long-term capability risk arises when entry-level analytical work is completely automated?", "a": "It destroys the traditional apprenticeship pathway, preventing junior staff from developing the domain intuition required to audit automated outputs later."}, {"q": "Why does assigning AI transformation ownership to the IT department frequently stall business adoption?", "a": "IT manages infrastructure and software procurement but lacks authority over line-of-business workflows, underwriting rules, and job role definitions where value sits."}, {"q": "What diagnostic indicator separates genuine AI adoption from added operational theatre?", "a": "Identifying what specific legacy form, review stage, manual reconciliation, or meeting the organization has permanently stopped doing."}, {"q": "What defines shadow AI in an enterprise context, and what drives its prevalence?", "a": "Shadow AI is the unauthorized use of consumer AI tools by staff, driven by the gap between inadequate internal software and immediate job demands."}, {"q": "Why is training staff on system failure modes more effective than training them on user interfaces?", "a": "Interfaces are intuitive and learned quickly, whereas understanding failure modes restores human agency by teaching staff when and how to overrule the machine."}, {"q": "What is the functional difference between edge computing and centralized cloud processing?", "a": "Edge computing runs inference directly on local hardware near the data source, whereas cloud computing transmits raw data across networks to central servers."}, {"q": "Why do automated detection systems pointed at rare events produce high false alarm rates regardless of model quality?", "a": "Because when target occurrence is extremely low, even a 1% false positive rate across millions of normal cases yields far more false alerts than real catches."}, {"q": "How does vector search address the vocabulary mismatch problem seen in traditional keyword search?", "a": "Keyword search requires exact character string matches, whereas vector search embeds text into mathematical spaces that capture underlying semantic meaning."}, {"q": "What is weight quantization in local model deployment?", "a": "A technique reducing the numerical precision of model parameters (e.g., from 16-bit floats to 4-bit integers), cutting memory usage with minor loss in accuracy."}, {"q": "What hardware constraint primarily limits generation speed when running large language models on standard computers?", "a": "Memory bandwidth—the rate at which stored model parameter weights can be fetched from RAM or VRAM into the processor for each token."}, {"q": "What security risk arises when a local LLM server is set to listen on a local network interface without authentication?", "a": "Any device on the network can query the model, consume system memory, and access endpoints without password verification or access logging."}, {"q": "How do temperature settings alter model output sampling?", "a": "Higher temperature flattens the probability distribution to increase output variety, while lower temperature sharpens probabilities to produce consistent, deterministic text."}, {"q": "What operational failure occurs if an LLM repeat penalty parameter is set excessively high?", "a": "The model penalizes repeating required words, forcing it to replace necessary department names, technical terms, or titles with awkward synonyms."}, {"q": "In API design, what structural element distinguishes the chat endpoint from the generation endpoint?", "a": "The generation endpoint takes a single prompt string, while the chat endpoint takes a structured array of messages tagged by roles (system, user, assistant)."}, {"q": "Why does placing strict rules in a system prompt fail to guarantee protection against untrusted user input?", "a": "System prompts are formatting conventions, not security boundaries; language models process system and user text in the exact same token stream."}, {"q": "What is the core architecture of Retrieval-Augmented Generation (RAG)?", "a": "It retrieves relevant text passages from an external document store at query time and inserts them into the prompt so the model answers directly from source text."}, {"q": "How does RAG improve organizational governance compared to fine-tuning a model on static policy documents?", "a": "RAG stores policy in an external searchable database, enabling immediate document updates, immediate deletions, and verifiable source citations without retraining model weights."}, {"q": "What is chunking dilution in vector store retrieval pipelines?", "a": "Splitting documents into overly large chunks causes multiple topics to average out in vector space, reducing search relevance for specific sub-topic queries."}, {"q": "Why does basic top-k vector retrieval fail on queries requiring cross-referencing between separate document sections?", "a": "Top-k retrieval pulls isolated passages; if answering requires connecting clause 4 on page 3 with annexure B on page 19, no single retrieved chunk contains the complete answer."}, {"q": "What defines an AI agent loop?", "a": "An execution flow where a model receives a goal, plans steps, calls external tools, evaluates outputs, and updates its plan until it completes the goal."}, {"q": "Why does API prompt token cost scale quadratically (n²) with the number of turns in a multi-turn agent loop?", "a": "LLM APIs are stateless; every new turn requires re-sending the complete accumulated transcript of all previous system prompts, queries, tool calls, and results."}, {"q": "What is the overall pipeline accuracy of a 6-step sequential chain where each individual step achieves 90% accuracy?", "a": "Reliability multiplies across sequential steps, reducing total chain accuracy to approximately 53% (0.9^6 = about 0.53)."}, {"q": "Why should a model-generated confidence percentage (e.g., \"85% confident\") never be treated as a mathematical probability?", "a": "The number is text generated by next-token sampling, rather than a calibrated statistical calculation derived from historical outcome data."}, {"q": "What essential dataset component is required to train a supervised machine learning model?", "a": "Clean historical records containing both input features and verified ground-truth target labels."}, {"q": "Why is measuring software operational activity (e.g., queries answered) an invalid measure of AI deployment success?", "a": "Activity metrics track usage volume rather than real-world outcomes, failing to show whether queries were resolved or abandoned."}, {"q": "What is a stopping rule in AI implementation governance?", "a": "A pre-defined performance threshold, written prior to deployment, that automatically triggers system modification or decommission if goals are unmet."}, {"q": "How do data protection regulations reach trained AI models that store no raw files?", "a": "Models that can reproduce verbatim fragments of training data or allow training set inference are classified as processing personal data, subjecting them to regulation."}, {"q": "Why do post-hoc feature importance panels (such as SHAP values) fail to provide true model transparency?", "a": "Feature importance panels are created by secondary proxy models that approximate local decisions, which can yield unstable or inconsistent explanations."}, {"q": "What is the \"arithmetic of 90 seconds\" in human-in-the-loop oversight?", "a": "High case volume forces human reviewers to spend seconds per application, converting oversight into a symbolic signature rather than genuine evaluation."}, {"q": "How does adding a human signature alter legal accountability in automated decisions?", "a": "It transforms an inspectable automated output into an unchallengeable act of individual human discretion, laundering algorithm errors."}, {"q": "In multi-agent architectures, what is the limitation of schema enforcement tools like Ollama's format option?", "a": "Schema enforcement guarantees correct JSON syntax and data structure, but cannot verify whether the claims inside those fields are factually true."}, {"q": "Why do early warning models evaluated on raw historical accuracy penalize successful operational interventions?", "a": "Acting on a warning prevents the predicted breakdown, causing historical logs to misclassify the accurate warning as a false positive error."}, {"q": "What essential characteristic distinguishes an enterprise strategy from an enterprise policy?", "a": "Strategy determines resource choices and budget priorities, whereas policy establishes operational constraints and rules that govern behavior."}];
+const KEY = "ai-operations-flashcards-v1";
+let status = {};
+try { status = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { status = {}; }
+let order = CARDS.map(function (_, i) { return i; });
+let pos = 0, flipped = false, onlyReview = false, confirmReset = false, timer = null;
+const $ = function (id) { return document.getElementById(id); };
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(status)); } catch (e) {} }
+function deck() { return onlyReview ? order.filter(function (i) { return status[i] === "review"; }) : order; }
+
+function showCard() {
+  const d = deck();
+  if (!d.length) return;
+  const id = d[pos];
+  $("q").textContent = CARDS[id].q;
+  $("a").textContent = CARDS[id].a;
+  $("num").textContent = "Card " + (id + 1);
+  $("pill").hidden = status[id] !== "review";
+}
+
+function render(delayText) {
+  const d = deck();
+  if (pos >= d.length) pos = Math.max(0, d.length - 1);
+  const has = d.length > 0;
+  $("stage").style.display = has ? "flex" : "none";
+  $("empty").style.display = has ? "none" : "flex";
+  $("rate").style.display = has ? "grid" : "none";
+  $("nav").style.display = has ? "grid" : "none";
+  $("count").textContent = has ? (pos + 1) + " / " + d.length : "0 / 0";
+  $("card").classList.toggle("flipped", flipped);
+  $("prev").disabled = pos <= 0;
+  $("next").disabled = pos >= d.length - 1;
+  let known = 0, review = 0;
+  CARDS.forEach(function (_, i) { if (status[i] === "known") known++; else if (status[i] === "review") review++; });
+  $("nKnown").textContent = known; $("nReview").textContent = review; $("nLeft").textContent = CARDS.length - known - review;
+  $("bar").style.width = (known / CARDS.length * 100) + "%";
+  $("onlyReview").setAttribute("aria-pressed", String(onlyReview));
+  $("reset").textContent = confirmReset ? "Tap again to confirm" : "Reset progress";
+  if (!has && onlyReview) {
+    $("emptyTitle").textContent = "Nothing to review";
+    $("emptyText").textContent = 'Cards you mark "Review again" will collect here.';
+  }
+  clearTimeout(timer);
+  if (delayText) timer = setTimeout(showCard, 230); else showCard();
+}
+
+function go(n) {
+  const d = deck();
+  const t = Math.min(Math.max(n, 0), d.length - 1);
+  if (t === pos && !flipped) return;
+  const wasFlipped = flipped;
+  flipped = false; pos = t; render(wasFlipped);
+}
+function flip() { if (deck().length) { flipped = !flipped; render(false); } }
+function mark(kind) {
+  const d = deck(); if (!d.length) return;
+  status[d[pos]] = kind; save();
+  const wasFlipped = flipped; flipped = false;
+  if (onlyReview && kind === "known") { render(wasFlipped); return; }
+  if (pos < d.length - 1) pos++;
+  render(wasFlipped);
+}
+
+$("card").addEventListener("click", flip);
+$("card").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+$("prev").addEventListener("click", function () { go(pos - 1); });
+$("next").addEventListener("click", function () { go(pos + 1); });
+$("got").addEventListener("click", function () { mark("known"); });
+$("again").addEventListener("click", function () { mark("review"); });
+$("shuffle").addEventListener("click", function () {
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  pos = 0; flipped = false; render(false);
+});
+$("onlyReview").addEventListener("click", function () {
+  onlyReview = !onlyReview; pos = 0; flipped = false; render(false);
+});
+$("showAll").addEventListener("click", function () { onlyReview = false; pos = 0; flipped = false; render(false); });
+$("reset").addEventListener("click", function () {
+  if (!confirmReset) { confirmReset = true; render(false); setTimeout(function () { confirmReset = false; render(false); }, 3000); return; }
+  status = {}; save(); confirmReset = false; pos = 0; flipped = false; render(false);
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") go(pos + 1);
+  else if (e.key === "ArrowLeft") go(pos - 1);
+});
+
+let sx = null, sy = null;
+$("card").addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$("card").addEventListener("touchend", function (e) {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  sx = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    e.preventDefault();
+    go(dx < 0 ? pos + 1 : pos - 1);
+  }
+});
+render(false);
+</script>

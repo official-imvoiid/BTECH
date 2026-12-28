@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constitutional Law Quiz</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh; padding: 20px; color: #333;
+}
+.container { max-width: 700px; margin: 0 auto; }
+.header { text-align: center; color: #fff; padding: 30px 20px; }
+.header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+.header .meta { font-size: 14px; opacity: 0.9; }
+.progress-bar { background: rgba(255,255,255,0.3); border-radius: 10px; height: 8px; margin: 20px 0; overflow: hidden; }
+.progress-fill { background: #fff; height: 100%; width: 0%; transition: width 0.4s ease; border-radius: 10px; }
+.question { background: #fff; border-radius: 16px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; }
+.question.active { display: block; }
+.q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 13px; color: #888; }
+.q-number { font-weight: 600; color: #667eea; }
+.q-text { font-size: 18px; font-weight: 600; line-height: 1.5; margin-bottom: 25px; color: #222; }
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option-wrapper { display: flex; flex-direction: column; }
+.option {
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px;
+  border: 2px solid #e8e8e8; border-radius: 12px; background: #fafafa;
+  cursor: pointer; transition: all 0.2s; text-align: left; font-size: 15px; width: 100%;
+}
+[dir="rtl"] .option { text-align: right; flex-direction: row-reverse; }
+.option:hover:not(.disabled) { border-color: #667eea; background: #f5f3ff; }
+.option.selected { border-color: #667eea; background: #ede9fe; }
+.option.correct { border-color: #22c55e; background: #dcfce7; }
+.option.incorrect { border-color: #ef4444; background: #fee2e2; }
+.option.disabled { cursor: default; }
+.option.show-correct { border-color: #22c55e; background: #dcfce7; }
+.opt-label {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; background: #e8e8e8;
+  font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.option.selected .opt-label { background: #667eea; color: #fff; }
+.option.correct .opt-label { background: #22c55e; color: #fff; }
+.option.incorrect .opt-label { background: #ef4444; color: #fff; }
+.option.show-correct .opt-label { background: #22c55e; color: #fff; }
+.opt-text { padding-top: 5px; line-height: 1.5; }
+
+/* Individual option feedback */
+.option-feedback {
+  margin: 8px 0 4px 46px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+[dir="rtl"] .option-feedback { margin-left: 0; margin-right: 46px; }
+.option-feedback.correct-feedback {
+  background: #dcfce7;
+  border-left: 3px solid #22c55e;
+}
+.option-feedback.incorrect-feedback {
+  background: #fef3f2;
+  border-left: 3px solid #fca5a5;
+}
+[dir="rtl"] .option-feedback.correct-feedback,
+[dir="rtl"] .option-feedback.incorrect-feedback {
+  border-left: none;
+  border-right: 3px solid;
+}
+[dir="rtl"] .option-feedback.correct-feedback { border-right-color: #22c55e; }
+[dir="rtl"] .option-feedback.incorrect-feedback { border-right-color: #fca5a5; }
+.feedback-status {
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.feedback-status.correct { color: #166534; }
+.feedback-status.incorrect { color: #991b1b; }
+.feedback-rationale { color: #444; }
+
+/* Hint box */
+.hint-box {
+  margin: 12px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+}
+.hint-toggle {
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #92400e;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hint-toggle:hover { background: #fef3c7; }
+.hint-content {
+  padding: 0 16px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s, padding 0.3s;
+  font-size: 14px;
+  color: #78350f;
+  line-height: 1.5;
+}
+.hint-box.show .hint-content {
+  padding: 0 16px 12px;
+  max-height: 200px;
+}
+
+.next-btn {
+  margin-top: 20px; width: 100%; padding: 14px;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border: none;
+  border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+.hidden { display: none !important; }
+.results { background: #fff; border-radius: 16px; padding: 40px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.15); display: none; }
+.results.active { display: block; }
+.results h2 { font-size: 28px; margin-bottom: 10px; color: #333; }
+.results .score { font-size: 64px; font-weight: 700; color: #667eea; margin: 20px 0; }
+.results .score-text { font-size: 18px; color: #666; margin-bottom: 30px; }
+.restart-btn {
+  padding: 14px 40px; background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+
+/* Math CSS */
+.math, .math-block { font-family: "Cambria Math", "Times New Roman", Times, serif; font-style: italic; }
+.math-block { display: block; text-align: center; margin: 10px 0; font-size: 110%; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.9em; }
+.frac-num { border-bottom: 1px solid currentColor; padding: 0 4px 2px; line-height: 1.2; }
+.frac-den { padding: 2px 4px 0; line-height: 1.2; }
+.sqrt { white-space: nowrap; }
+.sqrt-content { border-top: 1px solid currentColor; padding: 0 3px; margin-left: 2px; }
+sup, sub { font-size: 0.75em; }
+sup { vertical-align: super; }
+sub { vertical-align: sub; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Constitutional Law Quiz</h1>
+    <div class="meta">26 questions</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+  </div>
+  <div id="quiz-container">
+        <div class="question" data-index="0">
+          <div class="q-header">
+            <span class="q-number">Question 1</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">A person was domiciled in India on January 26, 1950, but was neither born in Indian territory nor had parents born in India. Under Article 5 of the Constitution of India, what requirement must this person satisfy to be granted citizenship at the commencement of the Constitution?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the three alternative conditions under Article 5 for a person domiciled in Indian territory.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Article 5(c) confers citizenship at commencement on a domiciled person who has been ordinarily resident in Indian territory for at least 5 years immediately preceding January 26, 1950.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">They must have been ordinarily resident in India for not less than 5 years immediately preceding January 26, 1950.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 5(c) confers citizenship at commencement on a domiciled person who has been ordinarily resident in Indian territory for at least 5 years immediately preceding January 26, 1950.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="The 6-month residency application requirement applies specifically to Pakistani migrants registering after July 19, 1948, under Article 6.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">They must have resided in India for at least 6 months following an application made under the Government of India Act 1935.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The 6-month residency application requirement applies specifically to Pakistani migrants registering after July 19, 1948, under Article 6.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Property ownership and judicial oaths are not conditions specified under Article 5 for acquiring citizenship at commencement.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">They must own immovable property in India and take an oath of allegiance before the Supreme Court.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Property ownership and judicial oaths are not conditions specified under Article 5 for acquiring citizenship at commencement.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Registration before July 19, 1948, pertains to migrants from Pakistan under Article 6 rather than domicile-based citizenship under Article 5.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">They must have registered with an officer appointed by the Dominion of India before July 19, 1948.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Registration before July 19, 1948, pertains to migrants from Pakistan under Article 6 rather than domicile-based citizenship under Article 5.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="1">
+          <div class="q-header">
+            <span class="q-number">Question 2</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Under the provisions of the Citizenship Act of 1955, in which scenario is the Government of India empowered to terminate citizenship through the method of 'deprivation'?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Recall which specific categories of citizens are subject to compulsory government termination rather than voluntary renunciation.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Voluntarily acquiring foreign citizenship leads to termination by acquisition/termination rules rather than deprivation reserved for naturalized/registered citizens.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">When any natural-born Indian citizen voluntarily registers as a voter in another democratic nation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Voluntarily acquiring foreign citizenship leads to termination by acquisition/termination rules rather than deprivation reserved for naturalized/registered citizens.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="This provision applies to minor children whose parents renounced citizenship, permitting them to resume citizenship by declaration within one year of reaching adulthood.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">When a minor child fails to re-declare Indian citizenship within one year of attaining full age.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">This provision applies to minor children whose parents renounced citizenship, permitting them to resume citizenship by declaration within one year of reaching adulthood.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Deprivation is an involuntary termination mechanism applied by the government specifically to citizens who acquired citizenship by registration, naturalization, or Article 5(c).">
+            <span class="opt-label">C</span>
+            <span class="opt-text">When a person who acquired citizenship via registration or naturalization obtained it through fraud or false representation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Deprivation is an involuntary termination mechanism applied by the government specifically to citizens who acquired citizenship by registration, naturalization, or Article 5(c).</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Residing abroad for employment or education is permitted under Indian legal frameworks and does not trigger deprivation.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">When an Indian citizen by descent resides abroad for employment or education for more than five consecutive years.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Residing abroad for employment or education is permitted under Indian legal frameworks and does not trigger deprivation.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="2">
+          <div class="q-header">
+            <span class="q-number">Question 3</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Which of the following statements accurately describe the rights, status, and limitations of an Overseas Citizen of India (OCI) cardholder?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Distinguish between economic/travel privileges and political/land ownership rights granted to foreign nationals of Indian origin.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="OCI status provides foreign nationals of Indian origin a lifelong visa facility without separate entry permits.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The OCI card serves as a multi-purpose, lifelong, multiple-entry visa for visiting India.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">OCI status provides foreign nationals of Indian origin a lifelong visa facility without separate entry permits.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="OCI cardholders are foreign nationals and are explicitly barred from holding voting rights in Indian elections.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">OCI cardholders hold voting rights equal to resident Indian citizens in general elections.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">OCI cardholders are foreign nationals and are explicitly barred from holding voting rights in Indian elections.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="The legal framework accords OCI cardholders equal statutory status with NRIs regarding economic and educational benefits.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">OCI cardholders enjoy parity with Non-Resident Indians (NRIs) in financial, educational, and economic matters.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The legal framework accords OCI cardholders equal statutory status with NRIs regarding economic and educational benefits.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Despite economic parity with NRIs, OCI cardholders are explicitly restricted from acquiring agricultural land in India.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">OCI cardholders are permitted to purchase agricultural land and plantation properties across India.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Despite economic parity with NRIs, OCI cardholders are explicitly restricted from acquiring agricultural land in India.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="3">
+          <div class="q-header">
+            <span class="q-number">Question 4</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">During the drafting of the Indian Constitution, Hansa Mehta made a significant contribution to the framing of fundamental values. What was her key legacy in the Constituent Assembly?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on the woman member who altered foundational text on civil liberties and human rights to encompass gender inclusion.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Rajkumari Amrit Kaur served as independent India's first Health Minister, not Hansa Mehta.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Serving as the first Health Minister of independent India and advocating for modern public healthcare infrastructure.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Rajkumari Amrit Kaur served as independent India's first Health Minister, not Hansa Mehta.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Durgabai Deshmukh was the founder of the Andhra Mahila Sabha.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Establishing the Andhra Mahila Sabha to expand social welfare and women's educational institutions.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Durgabai Deshmukh was the founder of the Andhra Mahila Sabha.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Hansa Mehta played a central role in advocating for gender equality and refining rights language to ensure equal status for women.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Championing gender equality and ensuring language explicitly guaranteed equality of the sexes in fundamental rights.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Hansa Mehta played a central role in advocating for gender equality and refining rights language to ensure equal status for women.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Financial emergency provisions were drafted by key legal committees led by figures like Dr. B.R. Ambedkar and finance experts.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Drafting the original provisions for financial emergency powers under Article 360.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Financial emergency provisions were drafted by key legal committees led by figures like Dr. B.R. Ambedkar and finance experts.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="4">
+          <div class="q-header">
+            <span class="q-number">Question 5</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">The framers of the Indian Constitution synthesised concepts from various international governance models. Which of the following pairing options correctly match a foreign source with its corresponding borrowed constitutional feature?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Identify which constitutional borrowings correctly represent principles established in Ireland, the USA, Canada, and Germany.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="India's quasi-federal model with central allocation of residuary powers directly draws from Canada's federal structure.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Canadian Constitution — Federation with a strong central government</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">India's quasi-federal model with central allocation of residuary powers directly draws from Canada's federal structure.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Part IV of the Indian Constitution drawing on non-justiciable guidelines for state policy was inspired by the Irish Constitution.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Irish Constitution — Directive Principles of State Policy (DPSPs)</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Part IV of the Indian Constitution drawing on non-justiciable guidelines for state policy was inspired by the Irish Constitution.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="The enforceable rights framework in Part III and judicial evaluation of legislative action were adapted from the US Bill of Rights and constitutional jurisprudence.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">United States Constitution — Fundamental Rights and Judicial Review</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The enforceable rights framework in Part III and judicial evaluation of legislative action were adapted from the US Bill of Rights and constitutional jurisprudence.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="The mechanism for suspending fundamental rights during emergency periods was borrowed from the Weimar Constitution of Germany, not the British system.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">British Constitution — Suspension of Fundamental Rights during an Emergency</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The mechanism for suspending fundamental rights during emergency periods was borrowed from the Weimar Constitution of Germany, not the British system.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="5">
+          <div class="q-header">
+            <span class="q-number">Question 6</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Which major structural framework of the Indian Constitution was directly adapted from the Government of India Act of 1935?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about the administrative and legislative distribution mechanisms inherited from pre-independence British statutory design.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Fundamental Duties were added by the 42nd Amendment in 1976, inspired by the USSR Constitution.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The non-justiciable Fundamental Duties of citizens outlined in Article 51A.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Fundamental Duties were added by the 42nd Amendment in 1976, inspired by the USSR Constitution.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="The Government of India Act 1935 established detailed distribution of powers using three legislative lists, forming the blueprint for the Seventh Schedule.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The division of legislative subjects into federal/union, provincial/state, and concurrent lists.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Government of India Act 1935 established detailed distribution of powers using three legislative lists, forming the blueprint for the Seventh Schedule.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="The Basic Structure doctrine was developed judicially by the Supreme Court in the 1973 *Kesavananda Bharati* ruling.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The doctrine of Basic Structure limiting parliamentary amendments under Article 368.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Basic Structure doctrine was developed judicially by the Supreme Court in the 1973 *Kesavananda Bharati* ruling.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="The ideals of social, economic, and political justice were drawn from the Soviet (USSR) Constitution and freedom struggle manifestos.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The ideal of social, economic, and political justice in the Preamble.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The ideals of social, economic, and political justice were drawn from the Soviet (USSR) Constitution and freedom struggle manifestos.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="6">
+          <div class="q-header">
+            <span class="q-number">Question 7</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">The Preamble to the Indian Constitution underwent its only formal amendment through the 42nd Amendment Act of 1976. Which two terms were added to the Preamble by this act?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Recall which specific terms describing the nature of the state were inserted during the Emergency period in 1976.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Both terms formed core components of the Preamble adopted by the Constituent Assembly in 1949.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">&quot;Republic&quot; and &quot;Liberty&quot;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Both terms formed core components of the Preamble adopted by the Constituent Assembly in 1949.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Both &quot;Justice&quot; and &quot;Fraternity&quot; were contained in the original 1949 text of the Preamble.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">&quot;Justice&quot; and &quot;Fraternity&quot;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Both &quot;Justice&quot; and &quot;Fraternity&quot; were contained in the original 1949 text of the Preamble.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="&quot;Sovereign&quot; and &quot;Democratic&quot; were part of the original Preamble adopted on November 26, 1949.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">&quot;Sovereign&quot; and &quot;Democratic&quot;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">&quot;Sovereign&quot; and &quot;Democratic&quot; were part of the original Preamble adopted on November 26, 1949.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="The 42nd Amendment Act added the terms &quot;Socialist&quot; and &quot;Secular&quot; (along with &quot;Integrity&quot;) to the description of the Indian Republic in the Preamble.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">&quot;Socialist&quot; and &quot;Secular&quot;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The 42nd Amendment Act added the terms &quot;Socialist&quot; and &quot;Secular&quot; (along with &quot;Integrity&quot;) to the description of the Indian Republic in the Preamble.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="7">
+          <div class="q-header">
+            <span class="q-number">Question 8</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">The Preamble commits the Indian State to securing Justice, Liberty, Equality, and Fraternity. Which of the following statements accurately reflect the constitutional vision behind these core values?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Evaluate how the framers defined core values to balance individual rights with collective social transformation.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Indian constitutional equality embraces substantive equality, explicitly permitting affirmative action and compensatory provisions.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Equality in the Preamble strictly mandates identical treatment under all laws, prohibiting any state affirmative action.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Indian constitutional equality embraces substantive equality, explicitly permitting affirmative action and compensatory provisions.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="The Preamble explicitly details liberty as extending to intellectual, spiritual, and expressive freedoms.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Liberty encompasses freedom of thought, expression, belief, faith, and worship.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Preamble explicitly details liberty as extending to intellectual, spiritual, and expressive freedoms.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Ambedkar and other framers emphasized fraternity as the emotional glue uniting diverse citizens while respecting personal dignity.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Fraternity is intended to foster psychological unity across diverse communities while assuring individual dignity.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Ambedkar and other framers emphasized fraternity as the emotional glue uniting diverse citizens while respecting personal dignity.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Indian constitutional philosophy views social justice as a corrective mechanism designed to correct historical structural disadvantages.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Social justice entails removing structural inequalities so that formal equality becomes meaningful for historically oppressed groups.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Indian constitutional philosophy views social justice as a corrective mechanism designed to correct historical structural disadvantages.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="8">
+          <div class="q-header">
+            <span class="q-number">Question 9</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">What key legal principle was established by the Supreme Court of India in the landmark *Kesavananda Bharati v. State of Kerala* (1973) case?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on the judicial doctrine that places a boundary on Parliament's constituent power to amend the Constitution under Article 368.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Ordinances and executive actions remain subject to judicial review under the rule of law.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Presidential executive orders issued under Article 123 are immune from judicial scrutiny.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Ordinances and executive actions remain subject to judicial review under the rule of law.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="The court ruled that the Preamble is part of the Constitution and serves as a key guide to interpreting ambiguities in legislative texts.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The Preamble is completely unenforceable and carries no weight in judicial statutory interpretation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The court ruled that the Preamble is part of the Constitution and serves as a key guide to interpreting ambiguities in legislative texts.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Fundamental Rights can only be limited or suspended under strict emergency protocols, not by ordinary parliamentary votes.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Fundamental Rights can be permanently suspended by a simple majority vote in Lok Sabha.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Fundamental Rights can only be limited or suspended under strict emergency protocols, not by ordinary parliamentary votes.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="The *Kesavananda Bharati* ruling established that Article 368 does not grant Parliament power to amend core foundational features comprising the Basic Structure.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Parliament has broad powers to amend the Constitution, but it cannot alter or destroy its &quot;Basic Structure.&quot;</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The *Kesavananda Bharati* ruling established that Article 368 does not grant Parliament power to amend core foundational features comprising the Basic Structure.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="9">
+          <div class="q-header">
+            <span class="q-number">Question 10</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">How did the enactment of the Goods and Services Tax (GST) through the 101st Constitutional Amendment Act in 2017 illustrate the 'rigid' feature of the Indian Constitution?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Recall the procedural requirements under Article 368 for amending provisions that alter the balance of powers between Union and States.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Constitutional amendments must be passed independently by both the Lok Sabha and the Rajya Sabha.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">It was passed by an ad-hoc Joint Parliamentary Committee bypassing the Rajya Sabha entirely.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Constitutional amendments must be passed independently by both the Lok Sabha and the Rajya Sabha.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Constitutional amendments cannot be achieved through executive ordinances; they require formal legislative procedures under Article 368.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">It was enacted through a direct Presidential ordinance without needing parliamentary deliberation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Constitutional amendments cannot be achieved through executive ordinances; they require formal legislative procedures under Article 368.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Federal constitutional amendments require state legislative ratification, not Governor consent, alongside parliamentary special majorities.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">It required a simple majority in the Lok Sabha followed by unanimous approval from all State Governors.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Federal constitutional amendments require state legislative ratification, not Governor consent, alongside parliamentary special majorities.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Provisions altering federal taxation powers between Centre and States affect federal structure, triggering the rigid amendment path under Article 368.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">It required approval by a special majority in both Houses of Parliament plus ratification by at least half of the State Legislatures.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Provisions altering federal taxation powers between Centre and States affect federal structure, triggering the rigid amendment path under Article 368.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="10">
+          <div class="q-header">
+            <span class="q-number">Question 11</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Why is the Indian federal structure often characterized as a federal system with a 'unitary bias'?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider provisions that allow the central government to intervene in state governance during political or security emergencies.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Governors are appointed by the President (Centre) rather than directly elected, reinforcing central influence over states.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">State Governors are directly elected by citizens, making state executives independent of central oversight.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Governors are appointed by the President (Centre) rather than directly elected, reinforcing central influence over states.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Defense, foreign affairs, and atomic energy are listed under the Union List, falling under exclusive central jurisdiction.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">State Legislatures possess exclusive jurisdiction over national defense, external affairs, and atomic energy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Defense, foreign affairs, and atomic energy are listed under the Union List, falling under exclusive central jurisdiction.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Emergency powers (Articles 352, 356, 360), centralized appointments, and overriding legislative lists allow the Centre to centralize authority during crises.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The Central Government retains overriding powers during emergencies and holds authority over state administration under provisions like Article 356.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Emergency powers (Articles 352, 356, 360), centralized appointments, and overriding legislative lists allow the Centre to centralize authority during crises.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Article 3 allows Parliament to alter state boundaries without mandatory state consent, reflecting central authority.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Amendments modifying state territorial boundaries can only be initiated by the affected State Legislative Assemblies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 3 allows Parliament to alter state boundaries without mandatory state consent, reflecting central authority.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="11">
+          <div class="q-header">
+            <span class="q-number">Question 12</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Unlike dual-citizenship federations like the United States, India adopts a system of Single Citizenship. What is the primary constitutional objective behind this provision?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on how unified legal status guards against provincial barriers and regional inequalities.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Single citizenship promotes spatial mobility and equality of residence across the national territory under Article 19(1)(e).">
+            <span class="opt-label">A</span>
+            <span class="opt-text">To restrict citizens from seeking employment or acquiring residential property outside their home state.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Single citizenship promotes spatial mobility and equality of residence across the national territory under Article 19(1)(e).</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="State High Courts exercise jurisdiction over all persons within their territorial limits regardless of state origin.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">To strip state High Courts of judicial authority over residents coming from neighboring states.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">State High Courts exercise jurisdiction over all persons within their territorial limits regardless of state origin.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Passports and international representation fall exclusively under Union jurisdiction.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">To empower individual state assemblies to issue distinct state passports.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Passports and international representation fall exclusively under Union jurisdiction.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Single citizenship ensures all Indians share a single legal identity with uniform rights across state borders, curbing regional fragmentation.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">To foster national unity and guarantee equal civil and political rights across all states without regional discrimination.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Single citizenship ensures all Indians share a single legal identity with uniform rights across state borders, curbing regional fragmentation.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="12">
+          <div class="q-header">
+            <span class="q-number">Question 13</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">The philosophical foundations of the Indian Constitution synthesise Western political thought with Indian traditions. Which of the following statements correctly match a key leader with their philosophical contribution?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Evaluate how Ambedkar, Gandhi, Nehru, and Tagore viewed state power, social transformation, and local self-rule.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Gandhian philosophy influenced constitutional emphasis on Panchayati Raj (Article 40), moral duties, and decentralized self-reliance.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Mahatma Gandhi emphasized ethical politics, non-violence, civic duties, and local self-governance (*Gram Swaraj*).</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Gandhian philosophy influenced constitutional emphasis on Panchayati Raj (Article 40), moral duties, and decentralized self-reliance.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Nehru's vision shaped Directive Principles favoring planned development, state welfare, and scientific inquiry (Article 51A).">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Jawaharlal Nehru promoted a modernist vision featuring scientific temper, industrial planning, and progressive welfare policies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Nehru's vision shaped Directive Principles favoring planned development, state welfare, and scientific inquiry (Article 51A).</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Tagore strongly opposed narrow nationalism and cultural homogenization, celebrating pluralism and humanistic universalism.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Rabindranath Tagore advocated for centralizing power to enforce cultural uniformity across state borders.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Tagore strongly opposed narrow nationalism and cultural homogenization, celebrating pluralism and humanistic universalism.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Ambedkar prioritized structural social justice, social democracy, and affirmative action to dismantle historical caste inequality.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Dr. B.R. Ambedkar championed social justice, substantive equality, and the destruction of caste hierarchies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Ambedkar prioritized structural social justice, social democracy, and affirmative action to dismantle historical caste inequality.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="13">
+          <div class="q-header">
+            <span class="q-number">Question 14</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">How do Articles 15(4) and 16(4) of the Indian Constitution harmonize the general Right to Equality with affirmative action policies?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the distinction between formal equality (&quot;same rules for all&quot;) and substantive equality (&quot;leveling the playing field&quot;).</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Affirmative action provisions permit reasonable reservations while keeping open general unreserved categories for all citizens.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">They restrict all public sector recruitment exclusively to candidates belonging to Scheduled Castes and Scheduled Tribes.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Affirmative action provisions permit reasonable reservations while keeping open general unreserved categories for all citizens.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Fundamental rights are immediately enforceable guarantees rather than contingent upon complete economic redistribution.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">They mandate that wealth must be redistributed equally among all citizens before fundamental rights become enforceable.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Fundamental rights are immediately enforceable guarantees rather than contingent upon complete economic redistribution.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Articles 15(4) and 16(4) recognize that formal equality fails without targeted compensatory measures for historically marginalized groups.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">They enable the state to make special provisions for socially and educationally backward classes to achieve substantive equality.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Articles 15(4) and 16(4) recognize that formal equality fails without targeted compensatory measures for historically marginalized groups.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Articles 15(4) and 16(4) are constructed as affirmative extensions of equality under Article 14, not total repeals of equal protection principles.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">They completely override Article 14 whenever economic legislation is enacted by state assemblies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Articles 15(4) and 16(4) are constructed as affirmative extensions of equality under Article 14, not total repeals of equal protection principles.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="14">
+          <div class="q-header">
+            <span class="q-number">Question 15</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">An individual accused of a criminal offense relies on Article 20 of the Indian Constitution for protection. Which legal safeguard is guaranteed under this Article?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on the three distinct procedural shields protecting individuals against arbitrary penal actions by the state.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Preventive detention is explicitly regulated with procedural safeguards under Article 22, rather than forbidden under Article 20.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Absolute protection against any form of preventive detention under state security acts.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Preventive detention is explicitly regulated with procedural safeguards under Article 22, rather than forbidden under Article 20.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Article 22 mandates production before a magistrate within 24 hours, but automatic bail depends on statutory criminal procedure codes.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Automatic entitlement to bail within 24 hours regardless of the severity of the crime.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 22 mandates production before a magistrate within 24 hours, but automatic bail depends on statutory criminal procedure codes.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Right to legal counsel upon arrest is anchored under Article 22, while free legal aid is guided by Article 39A.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The right to free legal representation provided by the state during informal preliminary inquiries.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Right to legal counsel upon arrest is anchored under Article 22, while free legal aid is guided by Article 39A.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Article 20 safeguards individuals by prohibiting retroactive penal laws, multiple prosecutions for the same offense, and forced self-incrimination.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Protection against ex-post facto criminal laws, double jeopardy, and compulsory self-incrimination.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 20 safeguards individuals by prohibiting retroactive penal laws, multiple prosecutions for the same offense, and forced self-incrimination.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="15">
+          <div class="q-header">
+            <span class="q-number">Question 16</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Which of the following statements accurately describe the nature and legal status of the Directive Principles of State Policy (DPSPs) in Part IV of the Indian Constitution?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Distinguish between the non-justiciable status of DPSPs and their indirect influence on judicial interpretation of Fundamental Rights.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Article 37 explicitly declares DPSPs non-justiciable, meaning courts cannot issue writs like mandamus to force their implementation.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">If a state government fails to implement a DPSP, citizens can file a writ of mandamus under Article 32 to compel compliance.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 37 explicitly declares DPSPs non-justiciable, meaning courts cannot issue writs like mandamus to force their implementation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="The judiciary routinely reads DPSPs alongside Part III rights to expand fundamental protections, such as reading the right to education into Article 21.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Courts frequently utilize DPSPs to interpret the scope and content of Fundamental Rights.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The judiciary routinely reads DPSPs alongside Part III rights to expand fundamental protections, such as reading the right to education into Article 21.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Part IV principles guide state policy toward social justice and welfare, though citizens cannot enforce them directly in court.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">DPSPs serve as non-justiciable guidelines intended to steer government policymaking toward social and economic democracy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Part IV principles guide state policy toward social justice and welfare, though citizens cannot enforce them directly in court.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="The directives span social welfare, economic redistribution, local self-rule, environmental preservation (Article 48A), and global peace (Article 51).">
+            <span class="opt-label">D</span>
+            <span class="opt-text">DPSPs incorporate Social, Economic, Gandhian, Ecological, and International Peace principles.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The directives span social welfare, economic redistribution, local self-rule, environmental preservation (Article 48A), and global peace (Article 51).</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="16">
+          <div class="q-header">
+            <span class="q-number">Question 17</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">In the event of a disagreement between the Lok Sabha and the Rajya Sabha over a bill, what rule applies specifically if the bill is certified by the Speaker as a Money Bill under Article 109?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Recall the strict 14-day rule and the Lok Sabha's financial power regarding tax and spending legislation.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="The Rajya Sabha lacks veto power over Money Bills; if it does not return the bill within 14 days, it is deemed passed by both Houses.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The Rajya Sabha can permanently block the Money Bill, requiring the government to draft a new legislative proposal.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Rajya Sabha lacks veto power over Money Bills; if it does not return the bill within 14 days, it is deemed passed by both Houses.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Article 109 grants exclusive financial supremacy to the directly elected Lok Sabha; the Rajya Sabha must return Money Bills within 14 days with optional recommendations.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The Rajya Sabha can only offer recommendations within 14 days, which the Lok Sabha may accept or reject entirely.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 109 grants exclusive financial supremacy to the directly elected Lok Sabha; the Rajya Sabha must return Money Bills within 14 days with optional recommendations.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Joint sittings under Article 108 apply strictly to ordinary legislation, not to Money Bills or Constitutional Amendments.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The President is constitutionally bound to convene a Joint Sitting of both Houses under Article 108 to vote on the bill.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Joint sittings under Article 108 apply strictly to ordinary legislation, not to Money Bills or Constitutional Amendments.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="JPC referrals are discretionary legislative options, not mandatory constitutional requirements for Money Bills.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The bill must be referred to a Joint Parliamentary Committee for mandatory redrafting.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">JPC referrals are discretionary legislative options, not mandatory constitutional requirements for Money Bills.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="17">
+          <div class="q-header">
+            <span class="q-number">Question 18</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">How are the representative members of the Rajya Sabha (Council of States) elected to office?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Focus on the indirect election system involving elected state legislators representing state populations.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="State MLAs elect Rajya Sabha representatives using single transferable voting to ensure proportional state and political party representation.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Indirectly by elected members of State Legislative Assemblies (MLAs) using proportional representation by means of the single transferable vote.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">State MLAs elect Rajya Sabha representatives using single transferable voting to ensure proportional state and political party representation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Direct adult franchise is used for electing members to the Lok Sabha and State Legislative Assemblies, not the Rajya Sabha.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Directly by citizens of each state through general elections based on universal adult franchise.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Direct adult franchise is used for electing members to the Lok Sabha and State Legislative Assemblies, not the Rajya Sabha.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Local body members participate in certain Legislative Council elections, not in electing Rajya Sabha members.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Indirectly by members of urban municipalities and rural Panchayati Raj bodies across each district.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Local body members participate in certain Legislative Council elections, not in electing Rajya Sabha members.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="State Governors do not elect or nominate Rajya Sabha members.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Through direct nomination by the Governors of respective states based on population censuses.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">State Governors do not elect or nominate Rajya Sabha members.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="18">
+          <div class="q-header">
+            <span class="q-number">Question 19</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Which of the following statements correctly categorize the structure and oversight functions of Parliamentary Committees in India?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Identify the distinct functions of permanent standing committees, temporary ad-hoc committees, and financial oversight bodies.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="The PAC acts as a financial watchdog, reviewing CAG audit reports to ensure executive accountability in spending public funds.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The Public Accounts Committee (PAC) examines public expenditure and audits based on reports submitted by the Comptroller and Auditor General (CAG).</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The PAC acts as a financial watchdog, reviewing CAG audit reports to ensure executive accountability in spending public funds.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="JPCs are ad-hoc committees created for targeted inquiries (e.g., major financial scandals or complex bills) and dissolve after submitting their reports.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Joint Parliamentary Committees (JPCs) are temporary ad-hoc bodies established to investigate specific complex or controversial national issues.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">JPCs are ad-hoc committees created for targeted inquiries (e.g., major financial scandals or complex bills) and dissolve after submitting their reports.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Committees cut across party lines, incorporating members from both government and opposition parties proportionally.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Parliamentary standing committees are composed exclusively of members belonging to the ruling political party.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Committees cut across party lines, incorporating members from both government and opposition parties proportionally.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="The 24 DRSCs function continuously across parliamentary terms to inspect departmental budget demands and legislative bills.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Departmentally Related Standing Committees (DRSCs) are permanent bodies that scrutinize bills, budgetary demands, and policies of specific ministries.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The 24 DRSCs function continuously across parliamentary terms to inspect departmental budget demands and legislative bills.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="19">
+          <div class="q-header">
+            <span class="q-number">Question 20</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Under Article 123 of the Indian Constitution, under what precise condition can the President promulgate an Ordinance?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the legislative status of Parliament required before executive lawmaking can be temporarily exercised.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Article 123 allows the President to issue ordinances with the force of law only when Parliament is recessed and immediate action is deemed necessary.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">When at least one House of Parliament is not in session and the President is satisfied that urgent circumstances require immediate legislative action.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 123 allows the President to issue ordinances with the force of law only when Parliament is recessed and immediate action is deemed necessary.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="State assembly resolutions are not required for Union executive ordinances issued under Article 123.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Only after receiving formal ratification resolutions from two-thirds of State Legislative Assemblies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">State assembly resolutions are not required for Union executive ordinances issued under Article 123.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Ordinance powers cannot be exercised when both Houses of Parliament are actively sitting in session.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Whenever the Prime Minister requests a law to bypass length debate during active parliamentary sessions.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Ordinance powers cannot be exercised when both Houses of Parliament are actively sitting in session.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Judicial striking of a law does not automatically authorize ordinance issuing without recess and urgency conditions being satisfied.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Whenever a bill passed by Parliament is declared unconstitutional by the Supreme Court.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Judicial striking of a law does not automatically authorize ordinance issuing without recess and urgency conditions being satisfied.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="20">
+          <div class="q-header">
+            <span class="q-number">Question 21</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Article 75(3) establishes that the Council of Ministers is collectively responsible to the Lok Sabha. What is the operational effect of this constitutional mechanism?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Think about what happens to the entire executive team when the lower chamber withdraws its legislative support.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Collective responsibility requires ministers to defend Cabinet decisions publicly or resign if they disagree.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Each minister can publicly disavow Cabinet policy decisions without resigning from their position.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Collective responsibility requires ministers to defend Cabinet decisions publicly or resign if they disagree.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="No-confidence motions can only be introduced and voted upon in the Lok Sabha.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The Rajya Sabha holds exclusive constitutional authority to initiate no-confidence motions against individual ministers.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">No-confidence motions can only be introduced and voted upon in the Lok Sabha.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="Rejection of the Union Budget in Lok Sabha signifies loss of legislative majority, triggering government resignation.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The Prime Minister can continue governing even if the Lok Sabha rejects the annual Union Budget.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Rejection of the Union Budget in Lok Sabha signifies loss of legislative majority, triggering government resignation.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Collective responsibility dictates that the government stands or falls together; losing Lok Sabha confidence requires the full Cabinet to resign.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">If the Lok Sabha passes a motion of no-confidence against the government, the entire Council of Ministers must step down.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Collective responsibility dictates that the government stands or falls together; losing Lok Sabha confidence requires the full Cabinet to resign.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="21">
+          <div class="q-header">
+            <span class="q-number">Question 22</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">The Prime Minister of India serves as the central executive authority. Which of the following roles correctly fall within the constitutional and practical mandate of the Prime Minister?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Identify executive, legislative, and administrative duties led by the head of government while excluding upper house leadership.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="As political head of the majority in Lok Sabha, the PM leads government policy formation and legislative priorities.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Serving as the leader of the Lok Sabha and determining the main legislative agenda of the government.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">As political head of the majority in Lok Sabha, the PM leads government policy formation and legislative priorities.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="The Vice-President of India serves as ex-officio Chairman of the Rajya Sabha under Article 64, not the Prime Minister.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Serving as ex-officio Chairman of the Rajya Sabha.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Vice-President of India serves as ex-officio Chairman of the Rajya Sabha under Article 64, not the Prime Minister.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="The PM chairs Cabinet sessions, resolving inter-departmental disputes and maintaining unified executive direction.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Presiding over Cabinet meetings and coordinating inter-ministerial policies across departments.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The PM chairs Cabinet sessions, resolving inter-departmental disputes and maintaining unified executive direction.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Article 75(1) specifies that ministers are appointed by the President on the explicit advice of the Prime Minister.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Advising the President on the appointment of ministers and allocation of Cabinet portfolios.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Article 75(1) specifies that ministers are appointed by the President on the explicit advice of the Prime Minister.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="22">
+          <div class="q-header">
+            <span class="q-number">Question 23</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">Which statement accurately describes the dual constitutional identity of the Vice-President of India?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Recall how the Vice-President balances a daily legislative role with a contingent executive responsibility.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="The Prime Minister leads the Council of Ministers, while policing falls under state government jurisdiction.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">They head the Council of Ministers in Parliament and command state police forces during emergencies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Prime Minister leads the Council of Ministers, while policing falls under state government jurisdiction.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="The Lok Sabha elects its own independent Speaker, and judicial appointments involve executive-judicial consultations under Article 124.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">They serve as Speaker of the Lok Sabha and direct Supreme Court judicial appointments.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Lok Sabha elects its own independent Speaker, and judicial appointments involve executive-judicial consultations under Article 124.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="The Finance Commission and Delimitation Commission are distinct statutory/constitutional bodies independent of the Vice-President.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">They chair the Finance Commission and supervise electoral boundary delimitation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Finance Commission and Delimitation Commission are distinct statutory/constitutional bodies independent of the Vice-President.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="true" data-rationale="Articles 64 and 65 establish that the Vice-President presides over the Upper House while serving as constitutional backup for the Presidency.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">They act as ex-officio Chairman of the Rajya Sabha in the legislature and step in as Acting President during an executive vacancy.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Articles 64 and 65 establish that the Vice-President presides over the Upper House while serving as constitutional backup for the Presidency.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="23">
+          <div class="q-header">
+            <span class="q-number">Question 24</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">The 73rd and 74th Constitutional Amendment Acts of 1992 institutionalized democratic decentralization in India. Which of the following are mandatory provisions enacted by these amendments?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Select provisions that created statutory structural tiers, gender inclusion quotas, and independent election authorities for local self-government.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="true" data-rationale="Both amendments introduced mandatory 33% seat reservations for women across rural and urban local elected bodies.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Mandatory reservation of not less than one-third (1/3rd) of total seats for women in local bodies.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Both amendments introduced mandatory 33% seat reservations for women across rural and urban local elected bodies.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="The 73rd Amendment mandates Gram Panchayat, Panchayat Samiti, and Zilla Parishad levels for states over 20 lakh population.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Establishment of a three-tier Panchayati Raj system in states with a population exceeding 20 lakhs.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The 73rd Amendment mandates Gram Panchayat, Panchayat Samiti, and Zilla Parishad levels for states over 20 lakh population.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="Articles 243K and 243ZA established State Election Commissions to ensure free and regular local elections.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Creation of an independent State Election Commission in each state to conduct local body elections.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Articles 243K and 243ZA established State Election Commissions to ensure free and regular local elections.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Defense remains a Union subject and police remains a State List subject; local bodies manage local developmental matters.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Transfer of state police and defense powers to District Planning Committees.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Defense remains a Union subject and police remains a State List subject; local bodies manage local developmental matters.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="24">
+          <div class="q-header">
+            <span class="q-number">Question 25</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">In state governance, under which specific situation does the Governor exercise personal constitutional discretion rather than acting on the aid and advice of the Chief Minister and Cabinet?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Identify the scenario where no clear executive advice exists because a stable government has not yet formed.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="Budget presentation is a formal executive act performed strictly on the advice of the State Cabinet.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">Presenting the State Annual Financial Statement (Budget) to the Legislative Assembly.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Budget presentation is a formal executive act performed strictly on the advice of the State Cabinet.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="false" data-rationale="Appointing district judges requires formal consultation with the High Court and state executive advice.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">Appointing District Judges following routine recommendation procedures.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Appointing district judges requires formal consultation with the High Court and state executive advice.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="true" data-rationale="When assembly elections produce no clear majority, the Governor exercises personal judgment to select the leader most capable of commanding a floor majority.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">Appointing a Chief Minister when no single political party or clear pre-poll coalition secures a majority in a hung assembly.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">When assembly elections produce no clear majority, the Governor exercises personal judgment to select the leader most capable of commanding a floor majority.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Administrative financial disbursements follow Cabinet approvals and statutory legislative appropriations.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">Sanctioning routine administrative expenditures from the state consolidated fund.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Administrative financial disbursements follow Cabinet approvals and statutory legislative appropriations.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="25">
+          <div class="q-header">
+            <span class="q-number">Question 26</span>
+            <span class="q-of">/ 26</span>
+          </div>
+          <div class="q-text">What key constitutional authority is vested in the Speaker of a State Legislative Assembly under the Tenth Schedule (Anti-Defection Law)?</div>
+          
+        <div class="hint-box">
+          <button class="hint-toggle" onclick="this.parentElement.classList.toggle('show')">
+            💡 Hint
+          </button>
+          <div class="hint-content">Consider the presiding officer's role in adjudicating disputes over political party switching among elected legislators.</div>
+        </div>
+      
+          <div class="options">
+        <div class="option-wrapper">
+          <button class="option" data-label="A" data-correct="false" data-rationale="The Speaker holds no judicial review authority over judicial decisions of High Courts.">
+            <span class="opt-label">A</span>
+            <span class="opt-text">The power to overrule decisions issued by the High Court regarding state criminal trials.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="A">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Speaker holds no judicial review authority over judicial decisions of High Courts.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="B" data-correct="true" data-rationale="Under the Tenth Schedule, the Speaker acts as the presiding tribunal determining whether a member has incurred disqualification due to defection.">
+            <span class="opt-label">B</span>
+            <span class="opt-text">The initial authority to decide on questions regarding the disqualification of assembly members on grounds of defection.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="B">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Under the Tenth Schedule, the Speaker acts as the presiding tribunal determining whether a member has incurred disqualification due to defection.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="C" data-correct="false" data-rationale="The Advocate General is appointed by the Governor on the advice of the State Council of Ministers.">
+            <span class="opt-label">C</span>
+            <span class="opt-text">The power to appoint the State Advocate General without Cabinet recommendation.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="C">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">The Advocate General is appointed by the Governor on the advice of the State Council of Ministers.</div>
+          </div>
+        </div>
+      
+        <div class="option-wrapper">
+          <button class="option" data-label="D" data-correct="false" data-rationale="Dissolution of the assembly is an executive prerogative exercised by the Governor under Article 174.">
+            <span class="opt-label">D</span>
+            <span class="opt-text">The authority to dissolve the State Legislative Assembly without consulting the Governor or Chief Minister.</span>
+          </button>
+          <div class="option-feedback hidden" data-for="D">
+            <div class="feedback-status"></div>
+            <div class="feedback-rationale">Dissolution of the assembly is an executive prerogative exercised by the Governor under Article 174.</div>
+          </div>
+        </div>
+      </div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      </div>
+  <div class="results" id="results">
+    <h2>Quiz Complete!</h2>
+    <div class="score" id="score">0%</div>
+    <div class="score-text" id="score-text"></div>
+    <button class="restart-btn" onclick="restart()">Try Again</button>
+  </div>
+</div>
+<script>
+const quizData = [{"question":"A person was domiciled in India on January 26, 1950, but was neither born in Indian territory nor had parents born in India. Under Article 5 of the Constitution of India, what requirement must this person satisfy to be granted citizenship at the commencement of the Constitution?","hint":"Consider the three alternative conditions under Article 5 for a person domiciled in Indian territory.","options":[{"label":"A","text":"They must have been ordinarily resident in India for not less than 5 years immediately preceding January 26, 1950.","isCorrect":true,"rationale":"Article 5(c) confers citizenship at commencement on a domiciled person who has been ordinarily resident in Indian territory for at least 5 years immediately preceding January 26, 1950."},{"label":"B","text":"They must have resided in India for at least 6 months following an application made under the Government of India Act 1935.","isCorrect":false,"rationale":"The 6-month residency application requirement applies specifically to Pakistani migrants registering after July 19, 1948, under Article 6."},{"label":"C","text":"They must own immovable property in India and take an oath of allegiance before the Supreme Court.","isCorrect":false,"rationale":"Property ownership and judicial oaths are not conditions specified under Article 5 for acquiring citizenship at commencement."},{"label":"D","text":"They must have registered with an officer appointed by the Dominion of India before July 19, 1948.","isCorrect":false,"rationale":"Registration before July 19, 1948, pertains to migrants from Pakistan under Article 6 rather than domicile-based citizenship under Article 5."}]},{"question":"Under the provisions of the Citizenship Act of 1955, in which scenario is the Government of India empowered to terminate citizenship through the method of 'deprivation'?","hint":"Recall which specific categories of citizens are subject to compulsory government termination rather than voluntary renunciation.","options":[{"label":"A","text":"When any natural-born Indian citizen voluntarily registers as a voter in another democratic nation.","isCorrect":false,"rationale":"Voluntarily acquiring foreign citizenship leads to termination by acquisition/termination rules rather than deprivation reserved for naturalized/registered citizens."},{"label":"B","text":"When a minor child fails to re-declare Indian citizenship within one year of attaining full age.","isCorrect":false,"rationale":"This provision applies to minor children whose parents renounced citizenship, permitting them to resume citizenship by declaration within one year of reaching adulthood."},{"label":"C","text":"When a person who acquired citizenship via registration or naturalization obtained it through fraud or false representation.","isCorrect":true,"rationale":"Deprivation is an involuntary termination mechanism applied by the government specifically to citizens who acquired citizenship by registration, naturalization, or Article 5(c)."},{"label":"D","text":"When an Indian citizen by descent resides abroad for employment or education for more than five consecutive years.","isCorrect":false,"rationale":"Residing abroad for employment or education is permitted under Indian legal frameworks and does not trigger deprivation."}]},{"question":"Which of the following statements accurately describe the rights, status, and limitations of an Overseas Citizen of India (OCI) cardholder?","hint":"Distinguish between economic/travel privileges and political/land ownership rights granted to foreign nationals of Indian origin.","options":[{"label":"A","text":"The OCI card serves as a multi-purpose, lifelong, multiple-entry visa for visiting India.","isCorrect":true,"rationale":"OCI status provides foreign nationals of Indian origin a lifelong visa facility without separate entry permits."},{"label":"B","text":"OCI cardholders hold voting rights equal to resident Indian citizens in general elections.","isCorrect":false,"rationale":"OCI cardholders are foreign nationals and are explicitly barred from holding voting rights in Indian elections."},{"label":"C","text":"OCI cardholders enjoy parity with Non-Resident Indians (NRIs) in financial, educational, and economic matters.","isCorrect":true,"rationale":"The legal framework accords OCI cardholders equal statutory status with NRIs regarding economic and educational benefits."},{"label":"D","text":"OCI cardholders are permitted to purchase agricultural land and plantation properties across India.","isCorrect":false,"rationale":"Despite economic parity with NRIs, OCI cardholders are explicitly restricted from acquiring agricultural land in India."}]},{"question":"During the drafting of the Indian Constitution, Hansa Mehta made a significant contribution to the framing of fundamental values. What was her key legacy in the Constituent Assembly?","hint":"Focus on the woman member who altered foundational text on civil liberties and human rights to encompass gender inclusion.","options":[{"label":"A","text":"Serving as the first Health Minister of independent India and advocating for modern public healthcare infrastructure.","isCorrect":false,"rationale":"Rajkumari Amrit Kaur served as independent India's first Health Minister, not Hansa Mehta."},{"label":"B","text":"Establishing the Andhra Mahila Sabha to expand social welfare and women's educational institutions.","isCorrect":false,"rationale":"Durgabai Deshmukh was the founder of the Andhra Mahila Sabha."},{"label":"C","text":"Championing gender equality and ensuring language explicitly guaranteed equality of the sexes in fundamental rights.","isCorrect":true,"rationale":"Hansa Mehta played a central role in advocating for gender equality and refining rights language to ensure equal status for women."},{"label":"D","text":"Drafting the original provisions for financial emergency powers under Article 360.","isCorrect":false,"rationale":"Financial emergency provisions were drafted by key legal committees led by figures like Dr. B.R. Ambedkar and finance experts."}]},{"question":"The framers of the Indian Constitution synthesised concepts from various international governance models. Which of the following pairing options correctly match a foreign source with its corresponding borrowed constitutional feature?","hint":"Identify which constitutional borrowings correctly represent principles established in Ireland, the USA, Canada, and Germany.","options":[{"label":"A","text":"Canadian Constitution — Federation with a strong central government","isCorrect":true,"rationale":"India's quasi-federal model with central allocation of residuary powers directly draws from Canada's federal structure."},{"label":"B","text":"Irish Constitution — Directive Principles of State Policy (DPSPs)","isCorrect":true,"rationale":"Part IV of the Indian Constitution drawing on non-justiciable guidelines for state policy was inspired by the Irish Constitution."},{"label":"C","text":"United States Constitution — Fundamental Rights and Judicial Review","isCorrect":true,"rationale":"The enforceable rights framework in Part III and judicial evaluation of legislative action were adapted from the US Bill of Rights and constitutional jurisprudence."},{"label":"D","text":"British Constitution — Suspension of Fundamental Rights during an Emergency","isCorrect":false,"rationale":"The mechanism for suspending fundamental rights during emergency periods was borrowed from the Weimar Constitution of Germany, not the British system."}]},{"question":"Which major structural framework of the Indian Constitution was directly adapted from the Government of India Act of 1935?","hint":"Think about the administrative and legislative distribution mechanisms inherited from pre-independence British statutory design.","options":[{"label":"A","text":"The non-justiciable Fundamental Duties of citizens outlined in Article 51A.","isCorrect":false,"rationale":"Fundamental Duties were added by the 42nd Amendment in 1976, inspired by the USSR Constitution."},{"label":"B","text":"The division of legislative subjects into federal/union, provincial/state, and concurrent lists.","isCorrect":true,"rationale":"The Government of India Act 1935 established detailed distribution of powers using three legislative lists, forming the blueprint for the Seventh Schedule."},{"label":"C","text":"The doctrine of Basic Structure limiting parliamentary amendments under Article 368.","isCorrect":false,"rationale":"The Basic Structure doctrine was developed judicially by the Supreme Court in the 1973 *Kesavananda Bharati* ruling."},{"label":"D","text":"The ideal of social, economic, and political justice in the Preamble.","isCorrect":false,"rationale":"The ideals of social, economic, and political justice were drawn from the Soviet (USSR) Constitution and freedom struggle manifestos."}]},{"question":"The Preamble to the Indian Constitution underwent its only formal amendment through the 42nd Amendment Act of 1976. Which two terms were added to the Preamble by this act?","hint":"Recall which specific terms describing the nature of the state were inserted during the Emergency period in 1976.","options":[{"label":"A","text":"\"Republic\" and \"Liberty\"","isCorrect":false,"rationale":"Both terms formed core components of the Preamble adopted by the Constituent Assembly in 1949."},{"label":"B","text":"\"Justice\" and \"Fraternity\"","isCorrect":false,"rationale":"Both \"Justice\" and \"Fraternity\" were contained in the original 1949 text of the Preamble."},{"label":"C","text":"\"Sovereign\" and \"Democratic\"","isCorrect":false,"rationale":"\"Sovereign\" and \"Democratic\" were part of the original Preamble adopted on November 26, 1949."},{"label":"D","text":"\"Socialist\" and \"Secular\"","isCorrect":true,"rationale":"The 42nd Amendment Act added the terms \"Socialist\" and \"Secular\" (along with \"Integrity\") to the description of the Indian Republic in the Preamble."}]},{"question":"The Preamble commits the Indian State to securing Justice, Liberty, Equality, and Fraternity. Which of the following statements accurately reflect the constitutional vision behind these core values?","hint":"Evaluate how the framers defined core values to balance individual rights with collective social transformation.","options":[{"label":"A","text":"Equality in the Preamble strictly mandates identical treatment under all laws, prohibiting any state affirmative action.","isCorrect":false,"rationale":"Indian constitutional equality embraces substantive equality, explicitly permitting affirmative action and compensatory provisions."},{"label":"B","text":"Liberty encompasses freedom of thought, expression, belief, faith, and worship.","isCorrect":true,"rationale":"The Preamble explicitly details liberty as extending to intellectual, spiritual, and expressive freedoms."},{"label":"C","text":"Fraternity is intended to foster psychological unity across diverse communities while assuring individual dignity.","isCorrect":true,"rationale":"Ambedkar and other framers emphasized fraternity as the emotional glue uniting diverse citizens while respecting personal dignity."},{"label":"D","text":"Social justice entails removing structural inequalities so that formal equality becomes meaningful for historically oppressed groups.","isCorrect":true,"rationale":"Indian constitutional philosophy views social justice as a corrective mechanism designed to correct historical structural disadvantages."}]},{"question":"What key legal principle was established by the Supreme Court of India in the landmark *Kesavananda Bharati v. State of Kerala* (1973) case?","hint":"Focus on the judicial doctrine that places a boundary on Parliament's constituent power to amend the Constitution under Article 368.","options":[{"label":"A","text":"Presidential executive orders issued under Article 123 are immune from judicial scrutiny.","isCorrect":false,"rationale":"Ordinances and executive actions remain subject to judicial review under the rule of law."},{"label":"B","text":"The Preamble is completely unenforceable and carries no weight in judicial statutory interpretation.","isCorrect":false,"rationale":"The court ruled that the Preamble is part of the Constitution and serves as a key guide to interpreting ambiguities in legislative texts."},{"label":"C","text":"Fundamental Rights can be permanently suspended by a simple majority vote in Lok Sabha.","isCorrect":false,"rationale":"Fundamental Rights can only be limited or suspended under strict emergency protocols, not by ordinary parliamentary votes."},{"label":"D","text":"Parliament has broad powers to amend the Constitution, but it cannot alter or destroy its \"Basic Structure.\"","isCorrect":true,"rationale":"The *Kesavananda Bharati* ruling established that Article 368 does not grant Parliament power to amend core foundational features comprising the Basic Structure."}]},{"question":"How did the enactment of the Goods and Services Tax (GST) through the 101st Constitutional Amendment Act in 2017 illustrate the 'rigid' feature of the Indian Constitution?","hint":"Recall the procedural requirements under Article 368 for amending provisions that alter the balance of powers between Union and States.","options":[{"label":"A","text":"It was passed by an ad-hoc Joint Parliamentary Committee bypassing the Rajya Sabha entirely.","isCorrect":false,"rationale":"Constitutional amendments must be passed independently by both the Lok Sabha and the Rajya Sabha."},{"label":"B","text":"It was enacted through a direct Presidential ordinance without needing parliamentary deliberation.","isCorrect":false,"rationale":"Constitutional amendments cannot be achieved through executive ordinances; they require formal legislative procedures under Article 368."},{"label":"C","text":"It required a simple majority in the Lok Sabha followed by unanimous approval from all State Governors.","isCorrect":false,"rationale":"Federal constitutional amendments require state legislative ratification, not Governor consent, alongside parliamentary special majorities."},{"label":"D","text":"It required approval by a special majority in both Houses of Parliament plus ratification by at least half of the State Legislatures.","isCorrect":true,"rationale":"Provisions altering federal taxation powers between Centre and States affect federal structure, triggering the rigid amendment path under Article 368."}]},{"question":"Why is the Indian federal structure often characterized as a federal system with a 'unitary bias'?","hint":"Consider provisions that allow the central government to intervene in state governance during political or security emergencies.","options":[{"label":"A","text":"State Governors are directly elected by citizens, making state executives independent of central oversight.","isCorrect":false,"rationale":"Governors are appointed by the President (Centre) rather than directly elected, reinforcing central influence over states."},{"label":"B","text":"State Legislatures possess exclusive jurisdiction over national defense, external affairs, and atomic energy.","isCorrect":false,"rationale":"Defense, foreign affairs, and atomic energy are listed under the Union List, falling under exclusive central jurisdiction."},{"label":"C","text":"The Central Government retains overriding powers during emergencies and holds authority over state administration under provisions like Article 356.","isCorrect":true,"rationale":"Emergency powers (Articles 352, 356, 360), centralized appointments, and overriding legislative lists allow the Centre to centralize authority during crises."},{"label":"D","text":"Amendments modifying state territorial boundaries can only be initiated by the affected State Legislative Assemblies.","isCorrect":false,"rationale":"Article 3 allows Parliament to alter state boundaries without mandatory state consent, reflecting central authority."}]},{"question":"Unlike dual-citizenship federations like the United States, India adopts a system of Single Citizenship. What is the primary constitutional objective behind this provision?","hint":"Focus on how unified legal status guards against provincial barriers and regional inequalities.","options":[{"label":"A","text":"To restrict citizens from seeking employment or acquiring residential property outside their home state.","isCorrect":false,"rationale":"Single citizenship promotes spatial mobility and equality of residence across the national territory under Article 19(1)(e)."},{"label":"B","text":"To strip state High Courts of judicial authority over residents coming from neighboring states.","isCorrect":false,"rationale":"State High Courts exercise jurisdiction over all persons within their territorial limits regardless of state origin."},{"label":"C","text":"To empower individual state assemblies to issue distinct state passports.","isCorrect":false,"rationale":"Passports and international representation fall exclusively under Union jurisdiction."},{"label":"D","text":"To foster national unity and guarantee equal civil and political rights across all states without regional discrimination.","isCorrect":true,"rationale":"Single citizenship ensures all Indians share a single legal identity with uniform rights across state borders, curbing regional fragmentation."}]},{"question":"The philosophical foundations of the Indian Constitution synthesise Western political thought with Indian traditions. Which of the following statements correctly match a key leader with their philosophical contribution?","hint":"Evaluate how Ambedkar, Gandhi, Nehru, and Tagore viewed state power, social transformation, and local self-rule.","options":[{"label":"A","text":"Mahatma Gandhi emphasized ethical politics, non-violence, civic duties, and local self-governance (*Gram Swaraj*).","isCorrect":true,"rationale":"Gandhian philosophy influenced constitutional emphasis on Panchayati Raj (Article 40), moral duties, and decentralized self-reliance."},{"label":"B","text":"Jawaharlal Nehru promoted a modernist vision featuring scientific temper, industrial planning, and progressive welfare policies.","isCorrect":true,"rationale":"Nehru's vision shaped Directive Principles favoring planned development, state welfare, and scientific inquiry (Article 51A)."},{"label":"C","text":"Rabindranath Tagore advocated for centralizing power to enforce cultural uniformity across state borders.","isCorrect":false,"rationale":"Tagore strongly opposed narrow nationalism and cultural homogenization, celebrating pluralism and humanistic universalism."},{"label":"D","text":"Dr. B.R. Ambedkar championed social justice, substantive equality, and the destruction of caste hierarchies.","isCorrect":true,"rationale":"Ambedkar prioritized structural social justice, social democracy, and affirmative action to dismantle historical caste inequality."}]},{"question":"How do Articles 15(4) and 16(4) of the Indian Constitution harmonize the general Right to Equality with affirmative action policies?","hint":"Consider the distinction between formal equality (\"same rules for all\") and substantive equality (\"leveling the playing field\").","options":[{"label":"A","text":"They restrict all public sector recruitment exclusively to candidates belonging to Scheduled Castes and Scheduled Tribes.","isCorrect":false,"rationale":"Affirmative action provisions permit reasonable reservations while keeping open general unreserved categories for all citizens."},{"label":"B","text":"They mandate that wealth must be redistributed equally among all citizens before fundamental rights become enforceable.","isCorrect":false,"rationale":"Fundamental rights are immediately enforceable guarantees rather than contingent upon complete economic redistribution."},{"label":"C","text":"They enable the state to make special provisions for socially and educationally backward classes to achieve substantive equality.","isCorrect":true,"rationale":"Articles 15(4) and 16(4) recognize that formal equality fails without targeted compensatory measures for historically marginalized groups."},{"label":"D","text":"They completely override Article 14 whenever economic legislation is enacted by state assemblies.","isCorrect":false,"rationale":"Articles 15(4) and 16(4) are constructed as affirmative extensions of equality under Article 14, not total repeals of equal protection principles."}]},{"question":"An individual accused of a criminal offense relies on Article 20 of the Indian Constitution for protection. Which legal safeguard is guaranteed under this Article?","hint":"Focus on the three distinct procedural shields protecting individuals against arbitrary penal actions by the state.","options":[{"label":"A","text":"Absolute protection against any form of preventive detention under state security acts.","isCorrect":false,"rationale":"Preventive detention is explicitly regulated with procedural safeguards under Article 22, rather than forbidden under Article 20."},{"label":"B","text":"Automatic entitlement to bail within 24 hours regardless of the severity of the crime.","isCorrect":false,"rationale":"Article 22 mandates production before a magistrate within 24 hours, but automatic bail depends on statutory criminal procedure codes."},{"label":"C","text":"The right to free legal representation provided by the state during informal preliminary inquiries.","isCorrect":false,"rationale":"Right to legal counsel upon arrest is anchored under Article 22, while free legal aid is guided by Article 39A."},{"label":"D","text":"Protection against ex-post facto criminal laws, double jeopardy, and compulsory self-incrimination.","isCorrect":true,"rationale":"Article 20 safeguards individuals by prohibiting retroactive penal laws, multiple prosecutions for the same offense, and forced self-incrimination."}]},{"question":"Which of the following statements accurately describe the nature and legal status of the Directive Principles of State Policy (DPSPs) in Part IV of the Indian Constitution?","hint":"Distinguish between the non-justiciable status of DPSPs and their indirect influence on judicial interpretation of Fundamental Rights.","options":[{"label":"A","text":"If a state government fails to implement a DPSP, citizens can file a writ of mandamus under Article 32 to compel compliance.","isCorrect":false,"rationale":"Article 37 explicitly declares DPSPs non-justiciable, meaning courts cannot issue writs like mandamus to force their implementation."},{"label":"B","text":"Courts frequently utilize DPSPs to interpret the scope and content of Fundamental Rights.","isCorrect":true,"rationale":"The judiciary routinely reads DPSPs alongside Part III rights to expand fundamental protections, such as reading the right to education into Article 21."},{"label":"C","text":"DPSPs serve as non-justiciable guidelines intended to steer government policymaking toward social and economic democracy.","isCorrect":true,"rationale":"Part IV principles guide state policy toward social justice and welfare, though citizens cannot enforce them directly in court."},{"label":"D","text":"DPSPs incorporate Social, Economic, Gandhian, Ecological, and International Peace principles.","isCorrect":true,"rationale":"The directives span social welfare, economic redistribution, local self-rule, environmental preservation (Article 48A), and global peace (Article 51)."}]},{"question":"In the event of a disagreement between the Lok Sabha and the Rajya Sabha over a bill, what rule applies specifically if the bill is certified by the Speaker as a Money Bill under Article 109?","hint":"Recall the strict 14-day rule and the Lok Sabha's financial power regarding tax and spending legislation.","options":[{"label":"A","text":"The Rajya Sabha can permanently block the Money Bill, requiring the government to draft a new legislative proposal.","isCorrect":false,"rationale":"The Rajya Sabha lacks veto power over Money Bills; if it does not return the bill within 14 days, it is deemed passed by both Houses."},{"label":"B","text":"The Rajya Sabha can only offer recommendations within 14 days, which the Lok Sabha may accept or reject entirely.","isCorrect":true,"rationale":"Article 109 grants exclusive financial supremacy to the directly elected Lok Sabha; the Rajya Sabha must return Money Bills within 14 days with optional recommendations."},{"label":"C","text":"The President is constitutionally bound to convene a Joint Sitting of both Houses under Article 108 to vote on the bill.","isCorrect":false,"rationale":"Joint sittings under Article 108 apply strictly to ordinary legislation, not to Money Bills or Constitutional Amendments."},{"label":"D","text":"The bill must be referred to a Joint Parliamentary Committee for mandatory redrafting.","isCorrect":false,"rationale":"JPC referrals are discretionary legislative options, not mandatory constitutional requirements for Money Bills."}]},{"question":"How are the representative members of the Rajya Sabha (Council of States) elected to office?","hint":"Focus on the indirect election system involving elected state legislators representing state populations.","options":[{"label":"A","text":"Indirectly by elected members of State Legislative Assemblies (MLAs) using proportional representation by means of the single transferable vote.","isCorrect":true,"rationale":"State MLAs elect Rajya Sabha representatives using single transferable voting to ensure proportional state and political party representation."},{"label":"B","text":"Directly by citizens of each state through general elections based on universal adult franchise.","isCorrect":false,"rationale":"Direct adult franchise is used for electing members to the Lok Sabha and State Legislative Assemblies, not the Rajya Sabha."},{"label":"C","text":"Indirectly by members of urban municipalities and rural Panchayati Raj bodies across each district.","isCorrect":false,"rationale":"Local body members participate in certain Legislative Council elections, not in electing Rajya Sabha members."},{"label":"D","text":"Through direct nomination by the Governors of respective states based on population censuses.","isCorrect":false,"rationale":"State Governors do not elect or nominate Rajya Sabha members."}]},{"question":"Which of the following statements correctly categorize the structure and oversight functions of Parliamentary Committees in India?","hint":"Identify the distinct functions of permanent standing committees, temporary ad-hoc committees, and financial oversight bodies.","options":[{"label":"A","text":"The Public Accounts Committee (PAC) examines public expenditure and audits based on reports submitted by the Comptroller and Auditor General (CAG).","isCorrect":true,"rationale":"The PAC acts as a financial watchdog, reviewing CAG audit reports to ensure executive accountability in spending public funds."},{"label":"B","text":"Joint Parliamentary Committees (JPCs) are temporary ad-hoc bodies established to investigate specific complex or controversial national issues.","isCorrect":true,"rationale":"JPCs are ad-hoc committees created for targeted inquiries (e.g., major financial scandals or complex bills) and dissolve after submitting their reports."},{"label":"C","text":"Parliamentary standing committees are composed exclusively of members belonging to the ruling political party.","isCorrect":false,"rationale":"Committees cut across party lines, incorporating members from both government and opposition parties proportionally."},{"label":"D","text":"Departmentally Related Standing Committees (DRSCs) are permanent bodies that scrutinize bills, budgetary demands, and policies of specific ministries.","isCorrect":true,"rationale":"The 24 DRSCs function continuously across parliamentary terms to inspect departmental budget demands and legislative bills."}]},{"question":"Under Article 123 of the Indian Constitution, under what precise condition can the President promulgate an Ordinance?","hint":"Consider the legislative status of Parliament required before executive lawmaking can be temporarily exercised.","options":[{"label":"A","text":"When at least one House of Parliament is not in session and the President is satisfied that urgent circumstances require immediate legislative action.","isCorrect":true,"rationale":"Article 123 allows the President to issue ordinances with the force of law only when Parliament is recessed and immediate action is deemed necessary."},{"label":"B","text":"Only after receiving formal ratification resolutions from two-thirds of State Legislative Assemblies.","isCorrect":false,"rationale":"State assembly resolutions are not required for Union executive ordinances issued under Article 123."},{"label":"C","text":"Whenever the Prime Minister requests a law to bypass length debate during active parliamentary sessions.","isCorrect":false,"rationale":"Ordinance powers cannot be exercised when both Houses of Parliament are actively sitting in session."},{"label":"D","text":"Whenever a bill passed by Parliament is declared unconstitutional by the Supreme Court.","isCorrect":false,"rationale":"Judicial striking of a law does not automatically authorize ordinance issuing without recess and urgency conditions being satisfied."}]},{"question":"Article 75(3) establishes that the Council of Ministers is collectively responsible to the Lok Sabha. What is the operational effect of this constitutional mechanism?","hint":"Think about what happens to the entire executive team when the lower chamber withdraws its legislative support.","options":[{"label":"A","text":"Each minister can publicly disavow Cabinet policy decisions without resigning from their position.","isCorrect":false,"rationale":"Collective responsibility requires ministers to defend Cabinet decisions publicly or resign if they disagree."},{"label":"B","text":"The Rajya Sabha holds exclusive constitutional authority to initiate no-confidence motions against individual ministers.","isCorrect":false,"rationale":"No-confidence motions can only be introduced and voted upon in the Lok Sabha."},{"label":"C","text":"The Prime Minister can continue governing even if the Lok Sabha rejects the annual Union Budget.","isCorrect":false,"rationale":"Rejection of the Union Budget in Lok Sabha signifies loss of legislative majority, triggering government resignation."},{"label":"D","text":"If the Lok Sabha passes a motion of no-confidence against the government, the entire Council of Ministers must step down.","isCorrect":true,"rationale":"Collective responsibility dictates that the government stands or falls together; losing Lok Sabha confidence requires the full Cabinet to resign."}]},{"question":"The Prime Minister of India serves as the central executive authority. Which of the following roles correctly fall within the constitutional and practical mandate of the Prime Minister?","hint":"Identify executive, legislative, and administrative duties led by the head of government while excluding upper house leadership.","options":[{"label":"A","text":"Serving as the leader of the Lok Sabha and determining the main legislative agenda of the government.","isCorrect":true,"rationale":"As political head of the majority in Lok Sabha, the PM leads government policy formation and legislative priorities."},{"label":"B","text":"Serving as ex-officio Chairman of the Rajya Sabha.","isCorrect":false,"rationale":"The Vice-President of India serves as ex-officio Chairman of the Rajya Sabha under Article 64, not the Prime Minister."},{"label":"C","text":"Presiding over Cabinet meetings and coordinating inter-ministerial policies across departments.","isCorrect":true,"rationale":"The PM chairs Cabinet sessions, resolving inter-departmental disputes and maintaining unified executive direction."},{"label":"D","text":"Advising the President on the appointment of ministers and allocation of Cabinet portfolios.","isCorrect":true,"rationale":"Article 75(1) specifies that ministers are appointed by the President on the explicit advice of the Prime Minister."}]},{"question":"Which statement accurately describes the dual constitutional identity of the Vice-President of India?","hint":"Recall how the Vice-President balances a daily legislative role with a contingent executive responsibility.","options":[{"label":"A","text":"They head the Council of Ministers in Parliament and command state police forces during emergencies.","isCorrect":false,"rationale":"The Prime Minister leads the Council of Ministers, while policing falls under state government jurisdiction."},{"label":"B","text":"They serve as Speaker of the Lok Sabha and direct Supreme Court judicial appointments.","isCorrect":false,"rationale":"The Lok Sabha elects its own independent Speaker, and judicial appointments involve executive-judicial consultations under Article 124."},{"label":"C","text":"They chair the Finance Commission and supervise electoral boundary delimitation.","isCorrect":false,"rationale":"The Finance Commission and Delimitation Commission are distinct statutory/constitutional bodies independent of the Vice-President."},{"label":"D","text":"They act as ex-officio Chairman of the Rajya Sabha in the legislature and step in as Acting President during an executive vacancy.","isCorrect":true,"rationale":"Articles 64 and 65 establish that the Vice-President presides over the Upper House while serving as constitutional backup for the Presidency."}]},{"question":"The 73rd and 74th Constitutional Amendment Acts of 1992 institutionalized democratic decentralization in India. Which of the following are mandatory provisions enacted by these amendments?","hint":"Select provisions that created statutory structural tiers, gender inclusion quotas, and independent election authorities for local self-government.","options":[{"label":"A","text":"Mandatory reservation of not less than one-third (1/3rd) of total seats for women in local bodies.","isCorrect":true,"rationale":"Both amendments introduced mandatory 33% seat reservations for women across rural and urban local elected bodies."},{"label":"B","text":"Establishment of a three-tier Panchayati Raj system in states with a population exceeding 20 lakhs.","isCorrect":true,"rationale":"The 73rd Amendment mandates Gram Panchayat, Panchayat Samiti, and Zilla Parishad levels for states over 20 lakh population."},{"label":"C","text":"Creation of an independent State Election Commission in each state to conduct local body elections.","isCorrect":true,"rationale":"Articles 243K and 243ZA established State Election Commissions to ensure free and regular local elections."},{"label":"D","text":"Transfer of state police and defense powers to District Planning Committees.","isCorrect":false,"rationale":"Defense remains a Union subject and police remains a State List subject; local bodies manage local developmental matters."}]},{"question":"In state governance, under which specific situation does the Governor exercise personal constitutional discretion rather than acting on the aid and advice of the Chief Minister and Cabinet?","hint":"Identify the scenario where no clear executive advice exists because a stable government has not yet formed.","options":[{"label":"A","text":"Presenting the State Annual Financial Statement (Budget) to the Legislative Assembly.","isCorrect":false,"rationale":"Budget presentation is a formal executive act performed strictly on the advice of the State Cabinet."},{"label":"B","text":"Appointing District Judges following routine recommendation procedures.","isCorrect":false,"rationale":"Appointing district judges requires formal consultation with the High Court and state executive advice."},{"label":"C","text":"Appointing a Chief Minister when no single political party or clear pre-poll coalition secures a majority in a hung assembly.","isCorrect":true,"rationale":"When assembly elections produce no clear majority, the Governor exercises personal judgment to select the leader most capable of commanding a floor majority."},{"label":"D","text":"Sanctioning routine administrative expenditures from the state consolidated fund.","isCorrect":false,"rationale":"Administrative financial disbursements follow Cabinet approvals and statutory legislative appropriations."}]},{"question":"What key constitutional authority is vested in the Speaker of a State Legislative Assembly under the Tenth Schedule (Anti-Defection Law)?","hint":"Consider the presiding officer's role in adjudicating disputes over political party switching among elected legislators.","options":[{"label":"A","text":"The power to overrule decisions issued by the High Court regarding state criminal trials.","isCorrect":false,"rationale":"The Speaker holds no judicial review authority over judicial decisions of High Courts."},{"label":"B","text":"The initial authority to decide on questions regarding the disqualification of assembly members on grounds of defection.","isCorrect":true,"rationale":"Under the Tenth Schedule, the Speaker acts as the presiding tribunal determining whether a member has incurred disqualification due to defection."},{"label":"C","text":"The power to appoint the State Advocate General without Cabinet recommendation.","isCorrect":false,"rationale":"The Advocate General is appointed by the Governor on the advice of the State Council of Ministers."},{"label":"D","text":"The authority to dissolve the State Legislative Assembly without consulting the Governor or Chief Minister.","isCorrect":false,"rationale":"Dissolution of the assembly is an executive prerogative exercised by the Governor under Article 174."}]}];
+const tr = {"correct":"Correct!","incorrect":"Incorrect","next":"Next Question →","seeResults":"See Results","complete":"Quiz Complete!","scoreText":"You got {correct} out of {total} correct","tryAgain":"Try Again","rightAnswer":"Right answer","notQuite":"Not quite"};
+let currentQ = 0, correctCount = 0, answered = false;
+
+function init() {
+  document.querySelectorAll('.question').forEach((q, i) => q.classList.toggle('active', i === 0));
+  updateProgress();
+  document.querySelectorAll('.option').forEach(opt => opt.addEventListener('click', () => selectOption(opt)));
+  document.querySelectorAll('.next-btn').forEach(btn => btn.addEventListener('click', nextQuestion));
+}
+
+function selectOption(opt) {
+  if (answered) return;
+  answered = true;
+  const q = opt.closest('.question');
+  const options = q.querySelectorAll('.option');
+  const nextBtn = q.querySelector('.next-btn');
+  const isCorrect = opt.dataset.correct === 'true';
+  
+  // Mark all options as disabled
+  options.forEach(o => o.classList.add('disabled'));
+  
+  // Style selected option
+  opt.classList.add('selected', isCorrect ? 'correct' : 'incorrect');
+  
+  // Show correct answer if wrong
+  if (!isCorrect) {
+    const correctOpt = [...options].find(o => o.dataset.correct === 'true');
+    if (correctOpt) correctOpt.classList.add('show-correct');
+  }
+  
+  if (isCorrect) correctCount++;
+  
+  // Show feedback for ALL options that have rationale
+  options.forEach(o => {
+    const wrapper = o.closest('.option-wrapper');
+    const feedback = wrapper.querySelector('.option-feedback');
+    const rationale = o.dataset.rationale;
+    const isThisCorrect = o.dataset.correct === 'true';
+    
+    if (rationale && rationale.trim()) {
+      feedback.classList.remove('hidden');
+      feedback.classList.add(isThisCorrect ? 'correct-feedback' : 'incorrect-feedback');
+      
+      const statusEl = feedback.querySelector('.feedback-status');
+      statusEl.className = 'feedback-status ' + (isThisCorrect ? 'correct' : 'incorrect');
+      statusEl.innerHTML = isThisCorrect 
+        ? '✓ ' + tr.rightAnswer
+        : '✗ ' + tr.notQuite;
+    }
+  });
+  
+  nextBtn.classList.remove('hidden');
+  if (currentQ === quizData.length - 1) nextBtn.textContent = tr.seeResults;
+}
+
+function nextQuestion() {
+  answered = false;
+  currentQ++;
+  if (currentQ >= quizData.length) { showResults(); return; }
+  document.querySelectorAll('.question').forEach((q, i) => q.classList.toggle('active', i === currentQ));
+  updateProgress();
+}
+
+function updateProgress() {
+  document.querySelector('.progress-fill').style.width = (currentQ / quizData.length * 100) + '%';
+}
+
+function showResults() {
+  document.querySelectorAll('.question').forEach(q => q.classList.remove('active'));
+  document.getElementById('results').classList.add('active');
+  const pct = Math.round((correctCount / quizData.length) * 100);
+  document.getElementById('score').textContent = pct + '%';
+  document.getElementById('score-text').textContent = tr.scoreText.replace('{correct}', correctCount).replace('{total}', quizData.length);
+  document.querySelector('.progress-fill').style.width = '100%';
+}
+
+function restart() {
+  currentQ = 0; correctCount = 0; answered = false;
+  document.getElementById('results').classList.remove('active');
+  document.querySelectorAll('.question').forEach((q, i) => {
+    q.classList.toggle('active', i === 0);
+    q.querySelectorAll('.option').forEach(o => o.classList.remove('selected', 'correct', 'incorrect', 'disabled', 'show-correct'));
+    q.querySelectorAll('.option-feedback').forEach(f => {
+      f.classList.add('hidden');
+      f.classList.remove('correct-feedback', 'incorrect-feedback');
+    });
+    const btn = q.querySelector('.next-btn');
+    btn.classList.add('hidden');
+    btn.textContent = tr.next;
+  });
+  updateProgress();
+}
+
+init();
+</script>
+</body>
+</html>
